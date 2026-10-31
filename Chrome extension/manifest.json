@@ -1,5 +1,4 @@
 {
-	"update_url": "https://clients2.google.com/service/update2/crx",
 	"manifest_version": 3,
 	"name": "LootOps: Free Games Tracker (Epic & Steam)",
 	"short_name": "LootOps",
@@ -21,8 +20,7 @@
 		"https://store-site-backend-static.ak.epicgames.com/*",
 		"https://store.steampowered.com/*",
 		"https://www.gamerpower.com/*",
-		"https://lootops.me/*",
-		"http://localhost:3000/*"
+		"https://lootops.me/*"
 	],
 	"action": {
 		"default_popup": "popup/popup.html",

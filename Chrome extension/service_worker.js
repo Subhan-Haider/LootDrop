@@ -214,7 +214,6 @@ const fetchFallbackProviders = async () => {
 // Primary sync coordinator
 const fetchVault = async () => {
 	const endpoints = [
-		"http://localhost:3000/api/free-games",
 		"https://lootops.me/api/free-games"
 	];
 
