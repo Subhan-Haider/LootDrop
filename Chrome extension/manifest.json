@@ -3,7 +3,7 @@
 	"name": "LootOps: Free Games Tracker (Epic & Steam)",
 	"short_name": "LootOps",
 	"description": "Track 100% free PC games and giveaways on Epic Games & Steam. Get instant alerts and never miss a free game again.",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"icons": {
 		"16": "icons/icon16.png",
 		"32": "icons/icon32.png",
