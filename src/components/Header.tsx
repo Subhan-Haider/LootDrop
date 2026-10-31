@@ -43,7 +43,7 @@ export function Header({ lastUpdated, onRefresh, isRefreshing = false }: HeaderP
   };
 
   return (
-    <header className="premium-header sticky top-0 z-40 w-full bg-white border-b border-[#E5EAE5] shadow-2xs">
+    <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E5EAE5] shadow-2xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}

@@ -44,7 +44,7 @@ export function GameCard({ game }: GameCardProps) {
     game.currentPrice <= game.historicalLow + 0.05;
 
   return (
-    <article className="premium-card flex flex-col rounded-2xl bg-white border border-[#E5EAE5] shadow-xs hover:border-[#CBD5E1] hover:shadow-sm hover:-translate-y-1 transition-all overflow-hidden h-full">
+    <article className="flex flex-col rounded-lg bg-white border border-[#E5EAE5] shadow-xs hover:border-[#CBD5E1] hover:shadow-sm transition-all overflow-hidden h-full">
       {/* 1. Game Cover Image */}
       <div className="relative aspect-[16/9] w-full bg-[#111A13] overflow-hidden">
         {hasFailed || !imgSrc ? (
@@ -137,7 +137,7 @@ export function GameCard({ game }: GameCardProps) {
             href={game.storeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="premium-button inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg text-xs font-bold transition-all bg-[#15803D] hover:bg-[#166534] text-white shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D] active:scale-[0.98] shrink-0 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg text-xs font-bold transition-all bg-[#15803D] hover:bg-[#166534] text-white shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D] active:scale-[0.98] shrink-0 whitespace-nowrap"
             aria-label={`${getActionLabel()} for ${game.title} on ${game.storeName}`}
           >
             <span>{getActionLabel()}</span>

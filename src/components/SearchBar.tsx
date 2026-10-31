@@ -41,7 +41,7 @@ export function SearchBar({
         value={localValue}
         onChange={e => setLocalValue(e.target.value)}
         placeholder={placeholder}
-        className="premium-search w-full pl-10 pr-11 py-2.5 min-h-[48px] bg-white border border-[#E5EAE5] rounded-xl text-base sm:text-sm text-[#17211B] placeholder-[#68736B] focus:outline-none focus:border-[#22C55E] focus:ring-1 focus:ring-[#22C55E] transition-colors shadow-2xs"
+        className="w-full pl-10 pr-11 py-2.5 min-h-[44px] bg-white border border-[#E5EAE5] rounded-lg text-base sm:text-sm text-[#17211B] placeholder-[#68736B] focus:outline-none focus:border-[#22C55E] focus:ring-1 focus:ring-[#22C55E] transition-colors shadow-2xs"
         aria-label="Search games"
       />
       {localValue && (

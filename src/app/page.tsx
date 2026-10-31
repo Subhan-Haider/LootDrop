@@ -98,7 +98,7 @@ export default function HomePage() {
       />
 
       {/* Hero Section */}
-      <section className="premium-hero border-b py-12 sm:py-24">
+      <section className="bg-white border-b border-[#E5EAE5] py-8 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-3xl mx-auto space-y-4 sm:space-y-5">
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-[#17211B] tracking-tight leading-tight">
             Your Next Game Might Be Free.
@@ -112,13 +112,13 @@ export default function HomePage() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2 w-full max-w-xs sm:max-w-none mx-auto">
             <Link
               href="/free-games"
-              className="premium-button inline-flex items-center justify-center px-6 py-3 min-h-[48px] rounded-xl font-bold text-sm bg-[#22C55E] hover:bg-[#15803D] text-[#17211B] hover:text-white active:scale-[0.98] transition-all shadow-xs focus-visible:outline-2 focus-visible:outline-[#15803D]"
+              className="inline-flex items-center justify-center px-6 py-3 min-h-[44px] rounded-lg font-bold text-sm bg-[#22C55E] hover:bg-[#15803D] text-[#17211B] hover:text-white active:scale-[0.98] transition-all shadow-xs focus-visible:outline-2 focus-visible:outline-[#15803D]"
             >
               Explore Free Games
             </Link>
             <Link
               href="/deals"
-              className="premium-link inline-flex items-center justify-center px-6 py-3 min-h-[48px] rounded-xl font-bold text-sm border border-white/10 bg-white/5 hover:bg-white/10 active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-[#22C55E]"
+              className="inline-flex items-center justify-center px-6 py-3 min-h-[44px] rounded-lg font-bold text-sm bg-white border border-[#22C55E] text-[#15803D] hover:bg-[#DCFCE7] active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-[#22C55E]"
             >
               Find Best Deals
             </Link>
@@ -147,7 +147,7 @@ export default function HomePage() {
 
         {/* Search Results Display */}
         {searchQuery.trim() && !loading && (
-          <section className="premium-section space-y-4">
+          <section className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#E5EAE5]">
               <h2 className="text-xl font-bold text-[#17211B]">
                 Search Results for &quot;{searchQuery}&quot;
@@ -172,7 +172,7 @@ export default function HomePage() {
 
         {/* 3. Featured Free Game */}
         {!searchQuery.trim() && !loading && (
-          <section className="premium-section space-y-4">
+          <section className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#E5EAE5]">
               <div className="flex items-center gap-2">
                 <Gift className="w-5 h-5 text-[#15803D]" />
@@ -190,7 +190,7 @@ export default function HomePage() {
             </div>
 
             {featuredFreeGame ? (
-              <div className="premium-card rounded-2xl bg-white border border-[#E5EAE5] p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+              <div className="rounded-lg bg-white border border-[#E5EAE5] p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                 <div className="aspect-[16/9] w-full rounded-md overflow-hidden bg-[#F1F5F1]">
                   <img
                     src={featuredFreeGame.imageUrl}
@@ -238,7 +238,7 @@ export default function HomePage() {
 
         {/* 4. Free Games Right Now */}
         {!searchQuery.trim() && !loading && freeGamesRightNow.length > 0 && (
-          <section className="premium-section space-y-4">
+          <section className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#E5EAE5]">
               <div className="flex items-center gap-2">
                 <Gift className="w-5 h-5 text-[#15803D]" />
@@ -260,7 +260,7 @@ export default function HomePage() {
 
         {/* 5. Best Deals Today */}
         {!searchQuery.trim() && !loading && bestDealsToday.length > 0 && (
-          <section className="premium-section space-y-4">
+          <section className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#E5EAE5]">
               <div className="flex items-center gap-2">
                 <Flame className="w-5 h-5 text-[#15803D]" />
@@ -282,7 +282,7 @@ export default function HomePage() {
 
         {/* 6. Biggest Discounts */}
         {!searchQuery.trim() && !loading && biggestDiscounts.length > 0 && (
-          <section className="premium-section space-y-4">
+          <section className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#E5EAE5]">
               <div className="flex items-center gap-2">
                 <Percent className="w-5 h-5 text-[#15803D]" />
@@ -304,7 +304,7 @@ export default function HomePage() {
 
         {/* 7. Ending Soon */}
         {!searchQuery.trim() && !loading && endingSoonGames.length > 0 && (
-          <section className="premium-section space-y-4">
+          <section className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#E5EAE5]">
               <div className="flex items-center gap-2">
                 <Clock className="w-5 h-5 text-[#B91C1C]" />
