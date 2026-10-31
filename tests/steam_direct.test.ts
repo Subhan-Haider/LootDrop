@@ -17,6 +17,19 @@ describe('Steam Provider & Direct Giveaway Detection', () => {
     // Hexologic's promotion on Steam ended ($4.99) - verify it is excluded from giveaways
     const hexologic = giveaways.find(g => g.title.toLowerCase().includes('hexologic'));
     expect(hexologic).toBeUndefined();
+
+    // Always-free DLCs / F2P starter packs without a positive base price must NOT be shown as limited-time giveaways
+    const twoPoint = giveaways.find(g => g.title.toLowerCase().includes('two point hospital'));
+    expect(twoPoint).toBeUndefined();
+
+    const daveTheDiver = giveaways.find(g => g.title.toLowerCase().includes('dave the diver'));
+    expect(daveTheDiver).toBeUndefined();
+
+    const threeOnThree = giveaways.find(g => g.title.toLowerCase().includes('3on3 freestyle'));
+    expect(threeOnThree).toBeUndefined();
+
+    const vRising = giveaways.find(g => g.title.toLowerCase().includes('v rising'));
+    expect(vRising).toBeUndefined();
   }, 15000);
 
   it('deduplicates direct Steam search results with GamerPower giveaway retaining end date', () => {
