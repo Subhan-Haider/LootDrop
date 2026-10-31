@@ -6,6 +6,20 @@ Built by **S. Tech Studio** with **Next.js (App Router)**, **TypeScript**, **Tai
 
 ---
 
+## 🧩 Official Browser Extensions
+
+Never miss a free game again! LootOps automatically checks for free PC games on Epic Games and Steam and sends instant drop notifications directly to your desktop.
+
+[![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-LootOps-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/fbapdcgkainjgpgmopmgofaiieamenmi?utm_source=item-share-cb)
+[![Microsoft Edge](https://img.shields.io/badge/Microsoft_Edge-LootOps-0078D7?style=for-the-badge&logo=microsoftedge&logoColor=white)](https://microsoftedge.microsoft.com/addons/detail/lootops-epic-steam-gam/lfgnmjjplgmbkbcbinoioclbmjkbejoe)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-LootOps-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/lootops-epic-steam-games/)
+
+- 🌐 **Google Chrome**: [Add to Chrome (Official Web Store)](https://chromewebstore.google.com/detail/fbapdcgkainjgpgmopmgofaiieamenmi?utm_source=item-share-cb)
+- 🌐 **Microsoft Edge**: [Get for Microsoft Edge (Edge Add-ons)](https://microsoftedge.microsoft.com/addons/detail/lootops-epic-steam-gam/lfgnmjjplgmbkbcbinoioclbmjkbejoe)
+- 🌐 **Mozilla Firefox**: [Get for Firefox (Firefox Browser Add-ons)](https://addons.mozilla.org/en-US/firefox/addon/lootops-epic-steam-games/)
+
+---
+
 ## 🎨 Visual Design System
 
 - **Theme**: Light, clean, modern, and accessible.
