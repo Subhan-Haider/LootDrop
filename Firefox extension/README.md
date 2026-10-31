@@ -21,3 +21,4 @@ Automatically tracks 100% free PC game giveaways on **Epic Games Store** and **S
 3. Click **"Submit a New Add-on"** -> **"On this site"**.
 4. Upload `LootOps-Firefox-Extension-v1.2.0.zip`.
 5. Official Add-on URL: `https://addons.mozilla.org/en-US/firefox/addon/lootops-epic-steam-games/`
+
