@@ -1,0 +1,96 @@
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
+import { CurrencyProvider } from '@/lib/context/CurrencyContext';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  themeColor: '#15803D',
+};
+
+export const metadata: Metadata = {
+  title: 'LootOps | Free PC Games & Best Game Deals',
+  description:
+    'Discover free PC games, limited-time giveaways, and incredible PC game deals across Epic Games Store, Steam, GOG, and authorized digital stores.',
+  keywords: [
+    'free pc games',
+    'LootOps',
+    'epic games free',
+    'steam giveaways',
+    'pc game deals',
+    'best pc discounts',
+  ],
+  authors: [{ name: 'LootOps' }],
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://lootops.me'),
+  alternates: {
+    canonical: 'https://lootops.me',
+  },
+  openGraph: {
+    title: 'LootOps - Free PC Games & Best Game Deals',
+    description: 'Discover free games, limited-time giveaways, and incredible PC deals.',
+    url: 'https://lootops.me',
+    siteName: 'LootOps',
+    type: 'website',
+  },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/icon.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" suppressHydrationWarning className="h-full antialiased">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                function isExtensionError(f, s, m) {
+                  var str = (f || '') + ' ' + (s || '') + ' ' + (m || '');
+                  return str.indexOf('chrome-extension://') !== -1 ||
+                         str.indexOf('moz-extension://') !== -1 ||
+                         str.indexOf('safari-extension://') !== -1 ||
+                         str.indexOf('eppiocemhmnlbhjplcgkofciiegomcon') !== -1 ||
+                         str.indexOf('M_ID') !== -1;
+                }
+                window.addEventListener('error', function(e) {
+                  if (isExtensionError(e.filename, e.error && e.error.stack, e.message)) {
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                    return true;
+                  }
+                }, true);
+                window.addEventListener('unhandledrejection', function(e) {
+                  var s = (e.reason && e.reason.stack) || String(e.reason || '');
+                  if (isExtensionError('', s, '')) {
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                    return true;
+                  }
+                }, true);
+              })();
+            `,
+          }}
+        />
+      </head>
+      <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#F8FAF8] text-[#17211B]">
+        <CurrencyProvider>
+          {children}
+        </CurrencyProvider>
+      </body>
+    </html>
+  );
+}

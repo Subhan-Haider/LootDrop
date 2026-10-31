@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest';
+import { fetchSteamPromotions } from '@/lib/providers/steam';
+import { deduplicateGames } from '@/lib/deduplicate';
+import { GameItem } from '@/types/game';
+
+describe('Steam Provider & Direct Giveaway Detection', () => {
+  it('detects Asleep: Act 1 as a direct official Steam giveaway', async () => {
+    const { giveaways } = await fetchSteamPromotions();
+    const asleep = giveaways.find(g => g.title.toLowerCase().includes('asleep'));
+
+    expect(asleep).toBeDefined();
+    expect(asleep?.storeName).toBe('Steam');
+    expect(asleep?.isGiveaway).toBe(true);
+    expect(asleep?.currentPrice).toBe(0);
+    expect(asleep?.storeUrl).toContain('store.steampowered.com/app/1583850');
+  }, 15000);
+
+  it('deduplicates direct Steam search results with GamerPower giveaway retaining end date', () => {
+    const steamSearchItem: GameItem = {
+      id: 'steam-free-1583850',
+      title: 'Asleep: Act 1',
+      imageUrl: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1583850/header.jpg',
+      storeName: 'Steam',
+      storeUrl: 'https://store.steampowered.com/app/1583850/',
+      gameType: 'giveaway',
+      originalPrice: 9.99,
+      currentPrice: 0,
+      currency: 'USD',
+      discountPercent: 100,
+      promotionStart: null,
+      promotionEnd: null,
+      historicalLow: 0,
+      historicalLowCurrency: 'USD',
+      isGiveaway: true,
+      isFreeToPlay: false,
+      isUpcoming: false,
+      isEndingSoon: false,
+      lastUpdated: new Date().toISOString(),
+      source: 'steam',
+      score: 100,
+    };
+
+    const gpItem: GameItem = {
+      id: 'steam-gp-3836',
+      title: 'Asleep: Act 1',
+      imageUrl: 'https://www.gamerpower.com/offers/1b/6ae4ceb2e38bb.jpg',
+      storeName: 'Steam',
+      storeUrl: 'https://store.steampowered.com/app/1583850/Asleep_Act_1/',
+      gameType: 'giveaway',
+      originalPrice: 9.99,
+      currentPrice: 0,
+      currency: 'USD',
+      discountPercent: 100,
+      promotionStart: '2026-10-30T13:06:58.000Z',
+      promotionEnd: '2026-11-02T23:59:00.000Z',
+      historicalLow: 0,
+      historicalLowCurrency: 'USD',
+      isGiveaway: true,
+      isFreeToPlay: false,
+      isUpcoming: false,
+      isEndingSoon: true,
+      lastUpdated: new Date().toISOString(),
+      source: 'steam',
+      score: 100,
+    };
+
+    const merged = deduplicateGames([steamSearchItem, gpItem]);
+    expect(merged.length).toBe(1);
+    expect(merged[0].storeName).toBe('Steam');
+    expect(merged[0].promotionEnd).toBe('2026-11-02T23:59:00.000Z');
+    expect(merged[0].isGiveaway).toBe(true);
+  });
+});
+

@@ -1,0 +1,122 @@
+import { describe, it, expect } from 'vitest';
+import { deduplicateGames } from '@/lib/deduplicate';
+import { GameItem } from '@/types/game';
+
+describe('Deduplication Utility', () => {
+  it('deduplicates identical games on the same store, favoring lower price', () => {
+    const item1: GameItem = {
+      id: 'deal-1',
+      title: 'Cyberpunk 2077',
+      imageUrl: 'img1.jpg',
+      storeName: 'Steam',
+      storeUrl: 'https://store.steampowered.com/app/1091500/',
+      gameType: 'on-sale',
+      originalPrice: 59.99,
+      currentPrice: 29.99,
+      currency: 'USD',
+      discountPercent: 50,
+      promotionStart: null,
+      promotionEnd: null,
+      historicalLow: 29.99,
+      historicalLowCurrency: 'USD',
+      isGiveaway: false,
+      isFreeToPlay: false,
+      isUpcoming: false,
+      isEndingSoon: false,
+      lastUpdated: new Date().toISOString(),
+      source: 'steam',
+      score: 75,
+    };
+
+    const item2: GameItem = {
+      ...item1,
+      id: 'deal-2',
+      currentPrice: 19.99,
+      discountPercent: 67,
+    };
+
+    const result = deduplicateGames([item1, item2]);
+    expect(result.length).toBe(1);
+    expect(result[0].currentPrice).toBe(19.99);
+  });
+
+  it('deduplicates identical games across different stores, choosing the best deal / official store', () => {
+    const otherItem: GameItem = {
+      id: 'other-1',
+      title: 'Frosthaven',
+      imageUrl: 'img.jpg',
+      storeName: 'Other',
+      storeUrl: 'https://cheapshark.com/redirect?dealID=123',
+      gameType: 'on-sale',
+      originalPrice: 59.99,
+      currentPrice: 31.59,
+      currency: 'USD',
+      discountPercent: 42,
+      promotionStart: null,
+      promotionEnd: null,
+      historicalLow: 31.59,
+      historicalLowCurrency: 'USD',
+      isGiveaway: false,
+      isFreeToPlay: false,
+      isUpcoming: false,
+      isEndingSoon: false,
+      lastUpdated: new Date().toISOString(),
+      source: 'cheapshark',
+      score: 70,
+    };
+
+    const gmgItem: GameItem = {
+      ...otherItem,
+      id: 'gmg-1',
+      storeName: 'GreenManGaming',
+      storeUrl: 'https://greenmangaming.com/frosthaven',
+    };
+
+    const result = deduplicateGames([otherItem, gmgItem]);
+    expect(result.length).toBe(1);
+    expect(result[0].storeName).toBe('GreenManGaming');
+  });
+
+  it('prioritizes free giveaway over paid deals for the same game', () => {
+    const paidDeal: GameItem = {
+      id: 'paid-1',
+      title: 'Sker Ritual',
+      imageUrl: 'img.jpg',
+      storeName: 'Steam',
+      storeUrl: 'https://store.steampowered.com/app/1492070/',
+      gameType: 'on-sale',
+      originalPrice: 24.99,
+      currentPrice: 14.99,
+      currency: 'USD',
+      discountPercent: 40,
+      promotionStart: null,
+      promotionEnd: null,
+      historicalLow: 14.99,
+      historicalLowCurrency: 'USD',
+      isGiveaway: false,
+      isFreeToPlay: false,
+      isUpcoming: false,
+      isEndingSoon: false,
+      lastUpdated: new Date().toISOString(),
+      source: 'steam',
+      score: 70,
+    };
+
+    const freeGiveaway: GameItem = {
+      ...paidDeal,
+      id: 'free-1',
+      storeName: 'Epic Games Store',
+      storeUrl: 'https://store.epicgames.com/p/sker-ritual',
+      gameType: 'giveaway',
+      currentPrice: 0,
+      discountPercent: 100,
+      isGiveaway: true,
+      score: 100,
+    };
+
+    const result = deduplicateGames([paidDeal, freeGiveaway]);
+    expect(result.length).toBe(1);
+    expect(result[0].isGiveaway).toBe(true);
+    expect(result[0].currentPrice).toBe(0);
+  });
+});

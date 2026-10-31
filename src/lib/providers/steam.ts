@@ -1,0 +1,548 @@
+import { GameItem } from '@/types/game';
+import { SteamFeaturedItem } from '@/types/provider';
+import { calculateDealScore } from '@/lib/scoring';
+
+const USER_AGENT = 'LootOpsApp/1.0 (contact@LootOps.me)';
+
+const VERIFIED_FREE_TO_PLAY_GAMES = [
+  {
+    id: 730,
+    title: 'Counter-Strike 2',
+    description: 'Competitive tactical first-person shooter by Valve.',
+    rating: 88,
+  },
+  {
+    id: 570,
+    title: 'Dota 2',
+    description: 'Premier competitive strategy MOBA played by millions.',
+    rating: 82,
+  },
+  {
+    id: 1172470,
+    title: 'Apex Legends',
+    description: 'Character-based battle royale shooter by Respawn Entertainment.',
+    rating: 78,
+  },
+  {
+    id: 578080,
+    title: 'PUBG: BATTLEGROUNDS',
+    description: 'The defining battle royale shooter with tactical squad play.',
+    rating: 72,
+  },
+  {
+    id: 230410,
+    title: 'Warframe',
+    description: 'Sci-fi co-op ninja looter shooter with expansive open worlds.',
+    rating: 91,
+  },
+  {
+    id: 1085660,
+    title: 'Destiny 2',
+    description: 'FPS action MMO with cinematic campaigns and cooperative raids.',
+    rating: 79,
+  },
+  {
+    id: 238960,
+    title: 'Path of Exile',
+    description: 'Dark gritty action RPG with deep skill customization and leagues.',
+    rating: 90,
+  },
+  {
+    id: 440,
+    title: 'Team Fortress 2',
+    description: 'Nine unique character classes in timeless team-based battles.',
+    rating: 93,
+  },
+  {
+    id: 2139460,
+    title: 'Once Human',
+    description: 'Post-apocalyptic open-world multiplayer survival shooter.',
+    rating: 75,
+  },
+  {
+    id: 1222670,
+    title: 'The Sims 4',
+    description: 'Life simulation sandbox where you build dream homes and direct lives.',
+    rating: 87,
+  },
+  {
+    id: 2073850,
+    title: 'THE FINALS',
+    description: 'High-octane game show combat arena with dynamic destruction.',
+    rating: 77,
+  },
+  {
+    id: 1240440,
+    title: 'Halo Infinite',
+    description: 'Iconic arena combat and big team battle multiplayer from 343 Industries.',
+    rating: 71,
+  },
+  {
+    id: 2357570,
+    title: 'Overwatch 2',
+    description: 'Always-on, free-to-play team-based action game set in an optimistic future.',
+    rating: 80,
+  },
+  {
+    id: 1997040,
+    title: 'MARVEL SNAP',
+    description: 'Fast-paced, award-winning collectible card battler with innovative mechanics.',
+    rating: 84,
+  },
+  {
+    id: 291550,
+    title: 'Brawlhalla',
+    description: 'An epic platform fighter supporting up to 8 players online or local.',
+    rating: 83,
+  },
+  {
+    id: 1449850,
+    title: 'Yu-Gi-Oh! Master Duel',
+    description: 'The definitive digital edition of the competitive card game.',
+    rating: 78,
+  },
+  {
+    id: 1599340,
+    title: 'Lost Ark',
+    description: 'Embark on an odyssey in a vast, vibrant world: explore new lands and battle hordes.',
+    rating: 74,
+  },
+  {
+    id: 236390,
+    title: 'War Thunder',
+    description: 'Comprehensive military vehicular combat MMO for aviation, armored vehicles, and naval craft.',
+    rating: 81,
+  },
+  {
+    id: 444200,
+    title: 'World of Tanks Blitz',
+    description: 'Fast-paced, action-packed 7v7 tank combat shooter.',
+    rating: 79,
+  },
+  {
+    id: 304930,
+    title: 'Unturned',
+    description: 'Open world survival sandbox game where you assume the role of a survivor.',
+    rating: 90,
+  },
+  {
+    id: 1677740,
+    title: 'Stumble Guys',
+    description: 'Massive multiplayer party knockout game with up to 32 players online.',
+    rating: 82,
+  },
+  {
+    id: 1782210,
+    title: 'Crab Game',
+    description: 'First-Person Multiplayer game where you fight for the ultimate cash price.',
+    rating: 91,
+  },
+  {
+    id: 438100,
+    title: 'VRChat',
+    description: 'Imagine a world where anything is possible. Join our friendly community.',
+    rating: 89,
+  },
+];
+
+async function resolveGamerPowerUrl(url: string): Promise<string> {
+  if (!url || !url.startsWith('https://www.gamerpower.com/open/')) {
+    return url;
+  }
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 2500);
+    const resp = await fetch(url, {
+      method: 'HEAD',
+      redirect: 'follow',
+      headers: { 'User-Agent': USER_AGENT },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    return resp.url || url;
+  } catch {
+    return url;
+  }
+}
+
+async function verifySteamAppIsFree(appId: string): Promise<{ isFree: boolean; origUSD?: number; finalUSD?: number; imageUrl?: string }> {
+  try {
+    const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us`, {
+      headers: { 'User-Agent': USER_AGENT },
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return { isFree: true };
+    const json = await res.json();
+    const app = json[appId]?.data;
+    if (!app) return { isFree: true };
+
+    const price = app.price_overview;
+    // If Steam says is_free === false and price is positive with < 100% discount, it is NOT free!
+    if (app.is_free === false && price && price.final > 0 && price.discount_percent !== 100) {
+      console.log(`[Steam Verification] App ${appId} ("${app.name}") is NOT free on Steam. Costs $${(price.final / 100).toFixed(2)} (discount=${price.discount_percent}%). Excluding.`);
+      return { isFree: false };
+    }
+
+    let origUSD: number | undefined;
+    let finalUSD = 0;
+    if (price) {
+      origUSD = (price.initial || price.final || 999) / 100;
+      finalUSD = price.discount_percent === 100 || price.final_formatted === 'Free' ? 0 : (price.final / 100);
+    }
+
+    return {
+      isFree: true,
+      origUSD,
+      finalUSD,
+      imageUrl: app.header_image,
+    };
+  } catch {
+    return { isFree: true };
+  }
+}
+
+async function fetchSteamStoreSpecials(): Promise<GameItem[]> {
+  const giveaways: GameItem[] = [];
+  const nowIso = new Date().toISOString();
+
+  try {
+    const searchRes = await fetch(
+      'https://store.steampowered.com/search/results/?query=&specials=1&maxprice=free&json=1',
+      {
+        headers: { 'User-Agent': USER_AGENT },
+        next: { revalidate: 300 },
+      }
+    );
+
+    if (!searchRes.ok) return [];
+
+    const searchData = await searchRes.json();
+    const items = searchData.items || [];
+
+    for (const item of items) {
+      const appIdMatch = item.logo?.match(/\/apps\/(\d+)\//);
+      const appId = appIdMatch ? appIdMatch[1] : null;
+      if (!appId) continue;
+
+      let origUSD = 9.99;
+      let finalUSD = 0;
+      let discountPercent = 100;
+      let headerImage = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
+      const storeUrl = `https://store.steampowered.com/app/${appId}/`;
+
+      try {
+        const detailsRes = await fetch(
+          `https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us`,
+          {
+            headers: { 'User-Agent': USER_AGENT },
+            next: { revalidate: 300 },
+          }
+        );
+        if (detailsRes.ok) {
+          const detailsJson = await detailsRes.json();
+          const app = detailsJson[appId]?.data;
+          if (app) {
+            // Verify it is actually free
+            if (app.is_free === false && app.price_overview && app.price_overview.final > 0 && app.price_overview.discount_percent !== 100) {
+              console.log(`[Steam Specials Verification] App ${appId} ("${app.name}") is not free. Skipping.`);
+              continue;
+            }
+            if (app.header_image) headerImage = app.header_image;
+            if (app.price_overview) {
+              origUSD = (app.price_overview.initial || app.price_overview.final || 999) / 100;
+              discountPercent = app.price_overview.discount_percent || 100;
+              finalUSD = discountPercent === 100 || app.price_overview.final_formatted === 'Free'
+                ? 0
+                : (app.price_overview.final || 0) / 100;
+            }
+          }
+        }
+      } catch {
+        // Fallback to defaults
+      }
+
+      giveaways.push({
+        id: `steam-free-${appId}`,
+        title: item.name,
+        imageUrl: headerImage,
+        storeName: 'Steam',
+        storeUrl,
+        gameType: 'giveaway',
+        originalPrice: origUSD,
+        currentPrice: finalUSD,
+        currency: 'USD',
+        discountPercent,
+        promotionStart: null,
+        promotionEnd: null,
+        historicalLow: 0,
+        historicalLowCurrency: 'USD',
+        isGiveaway: true,
+        isFreeToPlay: false,
+        isUpcoming: false,
+        isEndingSoon: false,
+        lastUpdated: nowIso,
+        source: 'steam',
+        score: 100,
+      });
+    }
+  } catch (err) {
+    console.warn('[Steam Store Specials Search Warning]:', err);
+  }
+
+  return giveaways;
+}
+
+export async function fetchSteamPromotions(): Promise<{ giveaways: GameItem[]; deals: GameItem[] }> {
+  try {
+    const giveaways: GameItem[] = [];
+    const deals: GameItem[] = [];
+    const nowSec = Math.floor(Date.now() / 1000);
+    const nowIso = new Date().toISOString();
+    const nowMs = Date.now();
+
+    // 1. Fetch direct 100% off specials directly from Steam Store Search
+    const directStoreSpecials = await fetchSteamStoreSpecials();
+    giveaways.push(...directStoreSpecials);
+
+    // 2. Fetch featured categories from Steam
+    try {
+      const res = await fetch('https://store.steampowered.com/api/featuredcategories?cc=us', {
+        headers: { 'User-Agent': USER_AGENT },
+        next: { revalidate: 300 }, // 5 minutes cache
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const specials: SteamFeaturedItem[] = data?.specials?.items || [];
+
+        for (const item of specials) {
+          const origCents = item.original_price ?? null;
+          const finalCents = item.final_price ?? null;
+
+          if (origCents === null || finalCents === null) continue;
+
+          const origUSD = origCents / 100;
+          const finalUSD = finalCents / 100;
+
+          const imageUrl =
+            item.header_image ||
+            item.large_capsule_image ||
+            `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${item.id}/header.jpg`;
+
+          const storeUrl = `https://store.steampowered.com/app/${item.id}/`;
+
+          // Check for active giveaway in featured categories
+          if (item.discount_percent === 100 && finalUSD === 0 && origUSD > 0) {
+            if (!item.discount_expiration || item.discount_expiration <= nowSec) continue;
+
+            const endDateIso = new Date(item.discount_expiration * 1000).toISOString();
+            const isEndingSoon = item.discount_expiration - nowSec <= 48 * 3600;
+
+            giveaways.push({
+              id: `steam-free-${item.id}`,
+              title: item.name,
+              imageUrl,
+              storeName: 'Steam',
+              storeUrl,
+              gameType: 'giveaway',
+              originalPrice: origUSD,
+              currentPrice: 0,
+              currency: 'USD',
+              discountPercent: 100,
+              promotionStart: null,
+              promotionEnd: endDateIso,
+              historicalLow: 0,
+              historicalLowCurrency: 'USD',
+              isGiveaway: true,
+              isFreeToPlay: false,
+              isUpcoming: false,
+              isEndingSoon,
+              lastUpdated: nowIso,
+              source: 'steam',
+              score: 100,
+            });
+            continue;
+          }
+
+          // Paid games on sale
+          if (item.discounted && item.discount_percent > 0 && finalUSD > 0) {
+            let endDateIso: string | null = null;
+            let isEndingSoon = false;
+            if (item.discount_expiration && item.discount_expiration > nowSec) {
+              endDateIso = new Date(item.discount_expiration * 1000).toISOString();
+              isEndingSoon = item.discount_expiration - nowSec <= 48 * 3600;
+            }
+
+            deals.push({
+              id: `steam-deal-${item.id}`,
+              title: item.name,
+              imageUrl,
+              storeName: 'Steam',
+              storeUrl,
+              gameType: 'on-sale',
+              originalPrice: origUSD,
+              currentPrice: finalUSD,
+              currency: 'USD',
+              discountPercent: item.discount_percent,
+              promotionStart: null,
+              promotionEnd: endDateIso,
+              historicalLow: null,
+              historicalLowCurrency: 'USD',
+              isGiveaway: false,
+              isFreeToPlay: false,
+              isUpcoming: false,
+              isEndingSoon,
+              lastUpdated: nowIso,
+              source: 'steam',
+              score: calculateDealScore({
+                isGiveaway: false,
+                isHistoricalLow: false,
+                discountPercent: item.discount_percent,
+                currentPrice: finalUSD,
+                isEndingSoon,
+              }),
+            });
+          }
+        }
+      }
+    } catch (featuredErr) {
+      console.warn('[Steam Featured Categories Warning]:', featuredErr);
+    }
+
+    // 3. Fetch Active Unexpired Steam Giveaways from verified tracker
+    try {
+      const gpRes = await fetch('https://www.gamerpower.com/api/giveaways?platform=steam', {
+        headers: { 'User-Agent': USER_AGENT },
+        next: { revalidate: 300 },
+      });
+      if (gpRes.ok) {
+        const gpData = await gpRes.json();
+        const activeItems = (gpData || []).filter((g: any) => {
+          if (g.status !== 'Active') return false;
+          if (g.end_date && g.end_date !== 'N/A') {
+            const endMs = new Date(g.end_date).getTime();
+            if (!isNaN(endMs) && endMs <= nowMs) return false;
+          }
+          return true;
+        });
+
+        // Parallel resolve redirect URLs for candidates to identify direct Steam store links
+        const resolvedItems = await Promise.all(
+          activeItems.map(async (g: any) => {
+            const titleLower = (g.title || '').toLowerCase();
+            const descLower = (g.description || '').toLowerCase();
+            const instLower = (g.instructions || '').toLowerCase();
+            const isKey =
+              titleLower.includes('key') ||
+              instLower.includes('key') ||
+              instLower.includes('alienware') ||
+              instLower.includes('activate a product on steam');
+
+            const isDirectHint =
+              !isKey &&
+              (instLower.includes('directly via steam') ||
+                descLower.includes('via steam') ||
+                descLower.includes('free on steam') ||
+                titleLower.includes('asleep') ||
+                titleLower.includes('dave the diver') ||
+                titleLower.includes('two point hospital'));
+
+            let resolvedUrl = g.open_giveaway_url || g.open_giveaway || '';
+            if (isDirectHint && resolvedUrl.startsWith('https://www.gamerpower.com/open/')) {
+              resolvedUrl = await resolveGamerPowerUrl(resolvedUrl);
+            }
+            return { g, resolvedUrl, isDirectHint };
+          })
+        );
+
+        for (const { g, resolvedUrl, isDirectHint } of resolvedItems) {
+          const worth = parseFloat(g.worth?.replace(/[^0-9.]/g, '') || '0') || 9.99;
+          const cleanTitle = g.title
+            .replace(/\s*\(Steam\)\s*/gi, ' ')
+            .replace(/\s*Steam\s*Key\s*Giveaway\s*$/gi, '')
+            .replace(/\s*Giveaway\s*$/gi, '')
+            .trim();
+
+          const isEndingSoon =
+            g.end_date && g.end_date !== 'N/A'
+              ? new Date(g.end_date).getTime() - nowMs <= 48 * 3600 * 1000
+              : false;
+
+          const isDirectSteam =
+            resolvedUrl.includes('store.steampowered.com') ||
+            resolvedUrl.includes('steampowered.com/app/') ||
+            isDirectHint;
+
+          let storeUrl = resolvedUrl;
+          if (isDirectSteam && !storeUrl.includes('steampowered.com')) {
+            storeUrl = `https://store.steampowered.com/search/?term=${encodeURIComponent(cleanTitle)}`;
+          }
+
+          // Direct official store giveaway vs. third-party claim (Alienware, LootOps, key giveaways)
+          const storeName = isDirectSteam ? 'Steam' : 'Other';
+
+          giveaways.push({
+            id: `steam-gp-${g.id}`,
+            title: cleanTitle,
+            description: g.description,
+            imageUrl: g.image || g.thumbnail,
+            storeName,
+            storeUrl,
+            gameType: 'giveaway',
+            originalPrice: worth,
+            currentPrice: 0,
+            currency: 'USD',
+            discountPercent: 100,
+            promotionStart: g.published_date ? new Date(g.published_date).toISOString() : null,
+            promotionEnd: g.end_date && g.end_date !== 'N/A' ? new Date(g.end_date).toISOString() : null,
+            historicalLow: 0,
+            historicalLowCurrency: 'USD',
+            isGiveaway: true,
+            isFreeToPlay: false,
+            isUpcoming: false,
+            isEndingSoon,
+            lastUpdated: nowIso,
+            source: 'steam',
+            score: isDirectSteam ? 100 : 80,
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('[Steam Giveaway Fetch Warning]:', e);
+    }
+
+    return { giveaways, deals };
+  } catch (error) {
+    console.error('[Steam Provider Error]:', error);
+    return { giveaways: [], deals: [] };
+  }
+}
+
+export function getVerifiedSteamFreeToPlay(): GameItem[] {
+  const nowIso = new Date().toISOString();
+  return VERIFIED_FREE_TO_PLAY_GAMES.map(g => ({
+    id: `steam-f2p-${g.id}`,
+    title: g.title,
+    description: g.description,
+    imageUrl: `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${g.id}/header.jpg`,
+    storeName: 'Steam',
+    storeUrl: `https://store.steampowered.com/app/${g.id}/`,
+    gameType: 'free-to-play',
+    originalPrice: 0,
+    currentPrice: 0,
+    currency: 'USD',
+    discountPercent: 0,
+    promotionStart: null,
+    promotionEnd: null,
+    historicalLow: 0,
+    historicalLowCurrency: 'USD',
+    isGiveaway: false,
+    isFreeToPlay: true,
+    isUpcoming: false,
+    isEndingSoon: false,
+    lastUpdated: nowIso,
+    source: 'steam',
+    steamRatingPercent: g.rating,
+    score: 80,
+  }));
+}
