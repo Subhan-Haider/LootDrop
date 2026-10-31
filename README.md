@@ -150,7 +150,7 @@ Covers:
 
 ### 1. Clone or Open the Repository
 ```bash
-cd c:/Users/setup/Videos/Website/free
+cd c:/Users/your-path
 ```
 
 ### 2. Install Dependencies

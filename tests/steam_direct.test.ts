@@ -13,6 +13,10 @@ describe('Steam Provider & Direct Giveaway Detection', () => {
     expect(asleep?.isGiveaway).toBe(true);
     expect(asleep?.currentPrice).toBe(0);
     expect(asleep?.storeUrl).toContain('store.steampowered.com/app/1583850');
+
+    // Hexologic's promotion on Steam ended ($4.99) - verify it is excluded from giveaways
+    const hexologic = giveaways.find(g => g.title.toLowerCase().includes('hexologic'));
+    expect(hexologic).toBeUndefined();
   }, 15000);
 
   it('deduplicates direct Steam search results with GamerPower giveaway retaining end date', () => {

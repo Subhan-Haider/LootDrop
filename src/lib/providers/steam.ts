@@ -165,39 +165,53 @@ async function resolveGamerPowerUrl(url: string): Promise<string> {
   }
 }
 
-async function verifySteamAppIsFree(appId: string): Promise<{ isFree: boolean; origUSD?: number; finalUSD?: number; imageUrl?: string }> {
+async function verifySteamAppIsGiveaway(appId: string): Promise<{
+  isGiveaway: boolean;
+  origUSD?: number;
+  imageUrl?: string;
+  name?: string;
+}> {
   try {
     const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us`, {
       headers: { 'User-Agent': USER_AGENT },
       next: { revalidate: 300 },
     });
-    if (!res.ok) return { isFree: true };
+    if (!res.ok) return { isGiveaway: false };
     const json = await res.json();
     const app = json[appId]?.data;
-    if (!app) return { isFree: true };
+    if (!app) return { isGiveaway: false };
 
     const price = app.price_overview;
-    // If Steam says is_free === false and price is positive with < 100% discount, it is NOT free!
-    if (app.is_free === false && price && price.final > 0 && price.discount_percent !== 100) {
-      console.log(`[Steam Verification] App ${appId} ("${app.name}") is NOT free on Steam. Costs $${(price.final / 100).toFixed(2)} (discount=${price.discount_percent}%). Excluding.`);
-      return { isFree: false };
+
+    // A real 100% off limited-time giveaway on Steam MUST have:
+    // 1. A positive regular base price (price.initial > 0)
+    // 2. A 100% discount or free final price
+    // If price_overview is missing/undefined or initial is 0, it is an ALWAYS-FREE item / permanent free DLC / F2P pack.
+    if (!price || !price.initial || price.initial === 0) {
+      console.log(`[Steam Verification] App ${appId} ("${app.name}") has no base price (always free / F2P DLC). Excluding from limited-time giveaways.`);
+      return { isGiveaway: false };
     }
 
-    let origUSD: number | undefined;
-    let finalUSD = 0;
-    if (price) {
-      origUSD = (price.initial || price.final || 999) / 100;
-      finalUSD = price.discount_percent === 100 || price.final_formatted === 'Free' ? 0 : (price.final / 100);
+    // If it's a paid game with less than 100% discount, it's not free
+    if (price.final > 0 && price.discount_percent !== 100) {
+      console.log(`[Steam Verification] App ${appId} ("${app.name}") is NOT free on Steam. Costs $${(price.final / 100).toFixed(2)}. Excluding.`);
+      return { isGiveaway: false };
     }
 
-    return {
-      isFree: true,
-      origUSD,
-      finalUSD,
-      imageUrl: app.header_image,
-    };
+    // Verified 100% off giveaway
+    if (price.discount_percent === 100 || price.final === 0 || price.final_formatted === 'Free') {
+      const origUSD = (price.initial || 999) / 100;
+      return {
+        isGiveaway: true,
+        origUSD,
+        imageUrl: app.header_image,
+        name: app.name,
+      };
+    }
+
+    return { isGiveaway: false };
   } catch {
-    return { isFree: true };
+    return { isGiveaway: false };
   }
 }
 
@@ -242,19 +256,19 @@ async function fetchSteamStoreSpecials(): Promise<GameItem[]> {
           const detailsJson = await detailsRes.json();
           const app = detailsJson[appId]?.data;
           if (app) {
-            // Verify it is actually free
-            if (app.is_free === false && app.price_overview && app.price_overview.final > 0 && app.price_overview.discount_percent !== 100) {
+            // Must have a positive regular base price
+            if (!app.price_overview || !app.price_overview.initial || app.price_overview.initial === 0) {
+              console.log(`[Steam Specials Verification] App ${appId} ("${app.name}") has no base price. Skipping.`);
+              continue;
+            }
+            if (app.price_overview.final > 0 && app.price_overview.discount_percent !== 100) {
               console.log(`[Steam Specials Verification] App ${appId} ("${app.name}") is not free. Skipping.`);
               continue;
             }
             if (app.header_image) headerImage = app.header_image;
-            if (app.price_overview) {
-              origUSD = (app.price_overview.initial || app.price_overview.final || 999) / 100;
-              discountPercent = app.price_overview.discount_percent || 100;
-              finalUSD = discountPercent === 100 || app.price_overview.final_formatted === 'Free'
-                ? 0
-                : (app.price_overview.final || 0) / 100;
-            }
+            origUSD = (app.price_overview.initial || 999) / 100;
+            discountPercent = app.price_overview.discount_percent || 100;
+            finalUSD = 0;
           }
         }
       } catch {
@@ -426,7 +440,7 @@ export async function fetchSteamPromotions(): Promise<{ giveaways: GameItem[]; d
           return true;
         });
 
-        // Parallel resolve redirect URLs for candidates to identify direct Steam store links
+        // Parallel resolve redirect URLs and verify direct Steam apps are actually free
         const resolvedItems = await Promise.all(
           activeItems.map(async (g: any) => {
             const titleLower = (g.title || '').toLowerCase();
@@ -451,12 +465,42 @@ export async function fetchSteamPromotions(): Promise<{ giveaways: GameItem[]; d
             if (isDirectHint && resolvedUrl.startsWith('https://www.gamerpower.com/open/')) {
               resolvedUrl = await resolveGamerPowerUrl(resolvedUrl);
             }
-            return { g, resolvedUrl, isDirectHint };
+
+            const isDirectSteam =
+              resolvedUrl.includes('store.steampowered.com') ||
+              resolvedUrl.includes('steampowered.com/app/') ||
+              isDirectHint;
+
+            const appIdMatch = resolvedUrl.match(/\/app\/(\d+)\//);
+            const appId = appIdMatch ? appIdMatch[1] : null;
+
+            // If it resolves to a direct Steam app, verify with Steam API that it's ACTUALLY free
+            let isVerifiedFree = true;
+            let verifiedOrigUSD: number | undefined;
+            let verifiedImage: string | undefined;
+
+            if (appId && isDirectSteam) {
+              const verification = await verifySteamAppIsFree(appId);
+              if (!verification.isFree) {
+                isVerifiedFree = false;
+              } else {
+                verifiedOrigUSD = verification.origUSD;
+                verifiedImage = verification.imageUrl;
+              }
+            }
+
+            return { g, resolvedUrl, isDirectSteam, isVerifiedFree, verifiedOrigUSD, verifiedImage };
           })
         );
 
-        for (const { g, resolvedUrl, isDirectHint } of resolvedItems) {
-          const worth = parseFloat(g.worth?.replace(/[^0-9.]/g, '') || '0') || 9.99;
+        for (const { g, resolvedUrl, isDirectSteam, isVerifiedFree, verifiedOrigUSD, verifiedImage } of resolvedItems) {
+          // If Steam confirmed that this game is NOT free, skip it!
+          if (!isVerifiedFree) {
+            console.log(`[Steam Provider] Skipping "${g.title}" because Steam confirmed it is not free.`);
+            continue;
+          }
+
+          const worth = verifiedOrigUSD || parseFloat(g.worth?.replace(/[^0-9.]/g, '') || '0') || 9.99;
           const cleanTitle = g.title
             .replace(/\s*\(Steam\)\s*/gi, ' ')
             .replace(/\s*Steam\s*Key\s*Giveaway\s*$/gi, '')
@@ -467,11 +511,6 @@ export async function fetchSteamPromotions(): Promise<{ giveaways: GameItem[]; d
             g.end_date && g.end_date !== 'N/A'
               ? new Date(g.end_date).getTime() - nowMs <= 48 * 3600 * 1000
               : false;
-
-          const isDirectSteam =
-            resolvedUrl.includes('store.steampowered.com') ||
-            resolvedUrl.includes('steampowered.com/app/') ||
-            isDirectHint;
 
           let storeUrl = resolvedUrl;
           if (isDirectSteam && !storeUrl.includes('steampowered.com')) {
@@ -485,7 +524,7 @@ export async function fetchSteamPromotions(): Promise<{ giveaways: GameItem[]; d
             id: `steam-gp-${g.id}`,
             title: cleanTitle,
             description: g.description,
-            imageUrl: g.image || g.thumbnail,
+            imageUrl: verifiedImage || g.image || g.thumbnail,
             storeName,
             storeUrl,
             gameType: 'giveaway',
