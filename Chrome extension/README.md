@@ -1,7 +1,7 @@
 
 <div align="center">
 
-# 💎 LootOps
+#  LootOps
 ### Tactical Game Intel for Epic & Steam
 
 [![Version](https://img.shields.io/badge/version-1.0.9-violet?style=for-the-badge&logo=rocket)](https://github.com/Subhan-Haider/LootOps)
@@ -50,7 +50,7 @@ A stunning, glass-morphic dashboard that adapts to your environment:
 4.  **Load Unpacked Extension**
     Click **"Load unpacked"** and select the `LootOps` folder.
 5.  **Mission Start**
-    Pin the **Pulse Gem** (💎) icon to your toolbar.
+    Pin the **Pulse Gem** () icon to your toolbar.
 
 ---
 
@@ -58,7 +58,7 @@ A stunning, glass-morphic dashboard that adapts to your environment:
 
 | iconography | Action | Function |
 | :---: | :--- | :--- |
-| 💎 | **Click Icon** | Open the Tactical HUD to view active missions. |
+|  | **Click Icon** | Open the Tactical HUD to view active missions. |
 | 🔄 | **Quick Sync** | Force an immediate intel refresh from HQ. |
 | ⚙️ | **Command Sphere** | Access system settings (Theme, Notifications). |
 | ⏳ | **Timer Status** | **orange** = Expiring Soon // **red** = Critical (<1h). |

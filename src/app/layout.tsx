@@ -6,7 +6,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#15803D',
+  themeColor: '#09090b',
 };
 
 export const metadata: Metadata = {
@@ -86,7 +86,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#F8FAF8] text-[#17211B]">
+      <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#09090b] text-[#fafafa]">
         <CurrencyProvider>
           {children}
         </CurrencyProvider>

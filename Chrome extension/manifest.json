@@ -16,8 +16,12 @@
 		"storage"
 	],
 	"host_permissions": [
-		"https://store-site-backend-static-ipv4.ak.epicgames.com/",
-		"https://store.steampowered.com/*"
+		"https://store-site-backend-static-ipv4.ak.epicgames.com/*",
+		"https://store-site-backend-static.ak.epicgames.com/*",
+		"https://store.steampowered.com/*",
+		"https://www.gamerpower.com/*",
+		"https://lootops.me/*",
+		"http://localhost:3000/*"
 	],
 	"action": {
 		"default_popup": "popup/popup.html",
