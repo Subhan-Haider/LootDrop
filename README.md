@@ -24,7 +24,7 @@ Built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, and **Zod
 
 ---
 
-## 🎮 The 3 Core Pages
+##  The 3 Core Pages
 
 ### 1. Home Page (`/`)
 - **Hero Section**:

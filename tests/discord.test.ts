@@ -60,6 +60,30 @@ describe('Discord Notification Filter', () => {
     expect(isOfficialFreeGame(paidDeal)).toBe(false);
   });
 
+  it('rejects upcoming giveaways that are not live yet', () => {
+    const upcoming: GameItem = {
+      ...baseItem,
+      isUpcoming: true,
+    };
+    expect(isOfficialFreeGame(upcoming)).toBe(false);
+  });
+
+  it('rejects permanently free-to-play titles', () => {
+    const f2p: GameItem = {
+      ...baseItem,
+      isFreeToPlay: true,
+    };
+    expect(isOfficialFreeGame(f2p)).toBe(false);
+  });
+
+  it('rejects expired giveaways', () => {
+    const expired: GameItem = {
+      ...baseItem,
+      promotionEnd: new Date(Date.now() - 3600000).toISOString(),
+    };
+    expect(isOfficialFreeGame(expired)).toBe(false);
+  });
+
   it('cleans webhook URL with trailing periods or whitespace', () => {
     const original = process.env.DISCORD_WEBHOOK_URL;
     process.env.DISCORD_WEBHOOK_URL =

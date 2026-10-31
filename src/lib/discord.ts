@@ -50,11 +50,25 @@ export function getDiscordWebhookUrl(): string | null {
 
 /**
  * Filter strictly for official free games from Steam or Epic Games Store.
- * Third-party key claims (Other) are strictly excluded.
+ * Third-party key claims (Other), upcoming freebies, permanently free-to-play,
+ * expired promotions, and paid deals are strictly excluded.
  */
 export function isOfficialFreeGame(item: GameItem): boolean {
   if (!item.isGiveaway) return false;
   if (item.storeName === 'Other') return false;
+  // Exclude upcoming giveaways that aren't live yet
+  if (item.isUpcoming) return false;
+  // Exclude permanently free-to-play titles
+  if (item.isFreeToPlay) return false;
+  // Exclude promotions that have already expired
+  if (item.promotionEnd && new Date(item.promotionEnd).getTime() <= Date.now()) return false;
+  // Exclude items that are not 100% free
+  if (
+    (item.currentPrice !== null && item.currentPrice > 0) ||
+    (item.discountPercent !== undefined && item.discountPercent !== 100)
+  ) {
+    return false;
+  }
   return item.storeName === 'Epic Games Store' || item.storeName === 'Steam';
 }
 
@@ -68,58 +82,41 @@ function getOfferKey(item: GameItem): string {
 }
 
 /**
- * Sends a rich Discord embed notification for an official free game.
+ * Sends a clean, simple Discord embed notification for an official free game.
  */
 export async function sendDiscordFreeGameEmbed(
   webhookUrl: string,
   game: GameItem
 ): Promise<boolean> {
   const isEpic = game.storeName === 'Epic Games Store';
-  // Theme color: Epic Blue (0x0078F2) or Steam Dark/Navy (0x1B2838) or Brand Green (0x22C55E)
-  const embedColor = isEpic ? 0x0078f2 : 0x22c55e;
+  // Theme color: Epic Blue (0x0078F2) or Steam Sky Blue (0x66C0F4)
+  const embedColor = isEpic ? 0x0078f2 : 0x66c0f4;
 
-  const originalPriceFormatted =
+  const normalPrice =
     game.originalPrice && game.originalPrice > 0
-      ? `~~$${game.originalPrice.toFixed(2)}~~ **FREE** (-100%)`
-      : '**FREE** (-100%)';
+      ? ` (Normally ~~$${game.originalPrice.toFixed(2)}~~)`
+      : '';
 
   const endTimestamp = game.promotionEnd ? new Date(game.promotionEnd).getTime() : null;
-  const timeRemainingField =
-    endTimestamp && !isNaN(endTimestamp)
-      ? {
-        name: '⏰ Claim Before',
-        value: `<t:${Math.floor(endTimestamp / 1000)}:R>`,
-        inline: true,
-      }
-      : null;
+  const hasEndTime = endTimestamp && !isNaN(endTimestamp) && endTimestamp > Date.now();
+  const timeText = hasEndTime ? `\n⏰ Ends: <t:${Math.floor(endTimestamp / 1000)}:R>` : '';
+
+  const title = game.title.replace(/🎮/g, '').trim();
 
   const payload = {
-    username: 'LootOps Alerts',
-    avatar_url: 'https://cdn-icons-png.flaticon.com/512/824/824367.png',
+    username: 'LootOps',
+    avatar_url: 'https://lootops.me/icon-512.png',
     embeds: [
       {
-        title: `🎮 Free on ${game.storeName}: ${game.title}`,
+        title,
         url: game.storeUrl,
-        description: `**${game.title}** is currently **100% FREE** to keep on **${game.storeName}**!\nClaim it now to permanently add it to your game library.`,
+        description: `Free to keep on **${game.storeName}**${normalPrice}${timeText}\n\n👉 **[Claim Game](${game.storeUrl})**`,
         color: embedColor,
-        fields: [
-          {
-            name: '🏪 Store',
-            value: `[${game.storeName}](${game.storeUrl})`,
-            inline: true,
-          },
-          {
-            name: '💰 Price',
-            value: originalPriceFormatted,
-            inline: true,
-          },
-          ...(timeRemainingField ? [timeRemainingField] : []),
-        ],
         image: game.imageUrl ? { url: game.imageUrl } : undefined,
         footer: {
-          text: 'LootOps • Official Free Game Notification',
+          text: 'LootOps',
+          icon_url: 'https://lootops.me/icon.png',
         },
-        timestamp: new Date().toISOString(),
       },
     ],
   };
