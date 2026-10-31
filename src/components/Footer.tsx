@@ -321,7 +321,8 @@ export function Footer() {
           </div>
 
           <p className="text-[11px] text-[#68736B]">
-            &copy; {currentYear} LootOps. All rights reserved.
+            &copy; {currentYear} LootOps. All rights reserved. • Built by{' '}
+            <span className="font-semibold text-[#17211B]">S. Tech Studio</span>
           </p>
         </div>
       </div>

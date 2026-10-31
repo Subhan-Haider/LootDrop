@@ -33,7 +33,7 @@ export default function AboutPage() {
             Our Mission
           </h2>
           <p className="text-sm sm:text-base text-[#68736B] leading-relaxed">
-            LootOps (LootOps) was created to make PC gaming accessible to everyone. We track official, 100% off limited-time game giveaways from primary stores like Epic Games Store and Steam, ensuring gamers never miss out on free-to-keep titles.
+            LootOps was built by <strong className="text-[#17211B] font-semibold">S. Tech Studio</strong> to make PC gaming accessible to everyone. We track official, 100% off limited-time game giveaways from primary stores like Epic Games Store and Steam, ensuring gamers never miss out on free-to-keep titles.
           </p>
           <p className="text-sm sm:text-base text-[#68736B] leading-relaxed">
             In addition to free promotions, our real-time deal engine aggregates discounted titles from verified digital distributors, highlighting historical lowest prices so you always get the best value for your gaming library.

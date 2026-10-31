@@ -2,7 +2,7 @@
 
 A fast, lightweight, and modern light-themed web application with green accents that tracks active **Epic Games Store** free games, verified **Steam giveaways**, **upcoming free promotions**, and the deepest **PC game deals** with historical lowest prices.
 
-Built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, and **Zod**. Engineered from the ground up to run on **$0/month free hosting** (Vercel, Netlify, or Cloudflare) with zero database, zero Redis, and zero background workers.
+Built by **S. Tech Studio** with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, and **Zod**. Engineered from the ground up to run on **$0/month free hosting** (Vercel, Netlify, or Cloudflare) with zero database, zero Redis, and zero background workers.
 
 ---
 

@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     'pc game deals',
     'best pc discounts',
   ],
-  authors: [{ name: 'LootOps' }],
+  authors: [{ name: 'S. Tech Studio' }, { name: 'LootOps' }],
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://lootops.me'),
   alternates: {
     canonical: 'https://lootops.me',

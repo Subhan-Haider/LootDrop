@@ -114,7 +114,7 @@ export async function sendDiscordFreeGameEmbed(
         color: embedColor,
         image: game.imageUrl ? { url: game.imageUrl } : undefined,
         footer: {
-          text: 'LootOps',
+          text: 'LootOps • Built by S. Tech Studio',
           icon_url: 'https://lootops.me/icon.png',
         },
       },
