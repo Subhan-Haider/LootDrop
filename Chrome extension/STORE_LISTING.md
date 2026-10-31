@@ -64,11 +64,20 @@ LootOps is built for the gamer who wants a professional, clutter-free tool. No a
 
 ## Additional Fields
 
-**Official URL:**
-`https://github.com/Subhan-Haider/LootOps`
+**Official Website:**
+`https://lootops.me`
+
+**Firefox Add-on:**
+`https://addons.mozilla.org/en-US/firefox/addon/lootops-epic-steam-games/`
+
+**Chrome Web Store:**
+`https://chromewebstore.google.com/detail/fbapdcgkainjgpgmopmgofaiieamenmi?utm_source=item-share-cb`
+
+**Microsoft Edge Add-on:**
+`https://microsoftedge.microsoft.com/addons/detail/lootops-epic-steam-gam/lfgnmjjplgmbkbcbinoioclbmjkbejoe`
 
 **Support URL:**
-`https://github.com/Subhan-Haider/LootOps/issues`
+`https://github.com/Subhan-Haider/LootDrop/issues`
 
 **Mature Content:**
 **No.** (This extension does not contain mature content).
