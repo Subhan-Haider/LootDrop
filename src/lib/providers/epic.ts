@@ -2,7 +2,7 @@ import { GameItem } from '@/types/game';
 import { EpicOfferSchema, safeParseJson } from '@/lib/validation';
 import { calculateDealScore } from '@/lib/scoring';
 
-const USER_AGENT = 'LootOpsApp/1.0 (contact@LootOps.me)';
+const USER_AGENT = 'LootOpsApp/1.0 (hello@subhanh.com)';
 
 export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; upcoming: GameItem[]; deals: GameItem[] }> {
   try {

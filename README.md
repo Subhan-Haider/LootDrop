@@ -1,4 +1,4 @@
-# LootOps — Free PC Games & Best PC Deals
+# LootOps - Free PC Games & Best PC Deals
 
 A fast, lightweight, and modern light-themed web application with green accents that tracks active **Epic Games Store** free games, verified **Steam giveaways**, **upcoming free promotions**, and the deepest **PC game deals** with historical lowest prices.
 
@@ -67,7 +67,7 @@ Built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, and **Zod
 
 ---
 
-## ⚡ Lightweight Server & Caching Architecture
+##  Lightweight Server & Caching Architecture
 
 ### How It Keeps Hosting Completely Free ($0/mo)
 

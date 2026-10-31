@@ -2,7 +2,7 @@ import { GameItem } from '@/types/game';
 import { SteamFeaturedItem } from '@/types/provider';
 import { calculateDealScore } from '@/lib/scoring';
 
-const USER_AGENT = 'LootOpsApp/1.0 (contact@LootOps.me)';
+const USER_AGENT = 'LootOpsApp/1.0 (hello@subhanh.com)';
 
 const VERIFIED_FREE_TO_PLAY_GAMES = [
   {

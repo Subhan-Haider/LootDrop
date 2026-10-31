@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { NotFoundActions } from '@/components/NotFoundActions';
-import { 
-  Gift, 
-  Tag, 
-  Puzzle, 
-  ShieldCheck, 
-  ArrowUpRight, 
+import {
+  Gift,
+  Tag,
+  Puzzle,
+  ShieldCheck,
+  ArrowUpRight,
   Gamepad2,
   AlertTriangle
 } from 'lucide-react';
@@ -103,7 +103,7 @@ export default function NotFound() {
             </h1>
 
             <p className="text-sm sm:text-base md:text-lg text-[#68736B] max-w-xl mx-auto leading-relaxed">
-              The page or giveaway you were hunting down has expired, respawned elsewhere, or never existed in this realm. Don&apos;t worry — there is plenty of fresh loot waiting for you.
+              The page or giveaway you were hunting down has expired, respawned elsewhere, or never existed in this realm. Don&apos;t worry - there is plenty of fresh loot waiting for you.
             </p>
           </div>
         </section>

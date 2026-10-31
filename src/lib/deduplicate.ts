@@ -76,7 +76,7 @@ function isBetterDeal(newItem: GameItem, currentItem: GameItem): boolean {
 
 /**
  * Deduplicate listings representing the same game across stores.
- * Never show the same game multiple times — selects the single best deal.
+ * Never show the same game multiple times - selects the single best deal.
  */
 export function deduplicateGames(items: GameItem[]): GameItem[] {
   const seenGames = new Map<string, GameItem>();

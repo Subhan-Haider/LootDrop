@@ -4,7 +4,7 @@ This zip package contains the production-ready Next.js application, pre-built `.
 
 ---
 
-## ⚡ Quick Start (Ready in 60 Seconds)
+##  Quick Start (Ready in 60 Seconds)
 
 ### 1. Extract the Archive
 ```bash
@@ -47,10 +47,10 @@ pm2 startup
 ```
 
 Useful PM2 commands:
-- `pm2 logs lootops` — View real-time logs
-- `pm2 restart lootops` — Restart application
-- `pm2 stop lootops` — Stop application
-- `pm2 status` — View memory and CPU status
+- `pm2 logs lootops` - View real-time logs
+- `pm2 restart lootops` - Restart application
+- `pm2 stop lootops` - Stop application
+- `pm2 status` - View memory and CPU status
 
 ---
 

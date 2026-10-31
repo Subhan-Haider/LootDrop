@@ -159,11 +159,10 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('all')}
-                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${
-                  activeCategory === 'all'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'all'
                     ? 'bg-[#15803D] text-white shadow-2xs'
                     : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
-                }`}
+                  }`}
               >
                 All Giveaways ({categoryCounts.all})
               </button>
@@ -171,11 +170,10 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('free-to-keep')}
-                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${
-                  activeCategory === 'free-to-keep'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'free-to-keep'
                     ? 'bg-[#15803D] text-white shadow-2xs'
                     : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
-                }`}
+                  }`}
               >
                 Official Stores (Steam &amp; Epic) ({categoryCounts['free-to-keep']})
               </button>
@@ -183,11 +181,10 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('other')}
-                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${
-                  activeCategory === 'other'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'other'
                     ? 'bg-[#15803D] text-white shadow-2xs'
                     : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
-                }`}
+                  }`}
               >
                 Third-Party Websites ({categoryCounts.other})
               </button>
@@ -195,11 +192,10 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('ending-soon')}
-                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${
-                  activeCategory === 'ending-soon'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'ending-soon'
                     ? 'bg-[#15803D] text-white shadow-2xs'
                     : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
-                }`}
+                  }`}
               >
                 Ending Soon ({categoryCounts['ending-soon']})
               </button>
@@ -207,11 +203,10 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('coming-soon')}
-                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${
-                  activeCategory === 'coming-soon'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'coming-soon'
                     ? 'bg-[#15803D] text-white shadow-2xs'
                     : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
-                }`}
+                  }`}
               >
                 Coming Soon ({categoryCounts['coming-soon']})
               </button>
@@ -296,7 +291,7 @@ export default function FreeGamesPage() {
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#68736B] leading-relaxed">
-                        Claim 100% free games directly on the official Steam and Epic Games Store websites — no third-party keys or extra signups required.
+                        Claim 100% free games directly on the official Steam and Epic Games Store websites - no third-party keys or extra signups required.
                       </p>
                     </div>
                   </div>
@@ -350,7 +345,7 @@ export default function FreeGamesPage() {
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#68736B] leading-relaxed">
-                        These limited-time promotions end soon — grab them before they return to regular price!
+                        These limited-time promotions end soon - grab them before they return to regular price!
                       </p>
                     </div>
                   </div>
@@ -377,7 +372,7 @@ export default function FreeGamesPage() {
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#68736B] leading-relaxed">
-                        Mark your calendar — verified upcoming promotions with live countdown timers.
+                        Mark your calendar - verified upcoming promotions with live countdown timers.
                       </p>
                     </div>
                   </div>
@@ -415,7 +410,7 @@ export default function FreeGamesPage() {
                     {activeCategory === 'free-to-keep' && 'Claim 100% free games directly on official store websites (Steam & Epic Games Store).'}
                     {activeCategory === 'other' && 'Free game keys, DLC packs, and in-game loot claimed through third-party platforms and promotional sites.'}
                     {activeCategory === 'coming-soon' && 'Confirmed future giveaways scheduled to start soon.'}
-                    {activeCategory === 'ending-soon' && 'Offers expiring in less than 48 hours — claim them before they disappear!'}
+                    {activeCategory === 'ending-soon' && 'Offers expiring in less than 48 hours - claim them before they disappear!'}
                   </p>
                 </div>
               </div>

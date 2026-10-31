@@ -2,7 +2,7 @@ import { GameItem, StoreName } from '@/types/game';
 import { CheapSharkDealSchema, safeParseJson } from '@/lib/validation';
 import { calculateDealScore } from '@/lib/scoring';
 
-const USER_AGENT = 'LootOpsApp/1.0 (contact@LootOps.me)';
+const USER_AGENT = 'LootOpsApp/1.0 (hello@subhanh.com)';
 
 const STORE_MAP: Record<string, StoreName> = {
   '1': 'Steam',

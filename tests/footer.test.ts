@@ -43,7 +43,7 @@ describe('Mobile-Friendly Premium Footer Requirements', () => {
     expect(footerContent).toContain('About LootOps');
     expect(footerContent).toContain('href="/about"');
     expect(footerContent).toContain('href="/privacy"');
-    expect(footerContent).toContain('contact@lootops.me');
+    expect(footerContent).toContain('hello@subhanh.com');
   });
 
   it('displays the required bottom bar with dynamic year and tagline', () => {

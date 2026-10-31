@@ -86,10 +86,10 @@ export default function AboutPage() {
           </p>
           <div className="pt-2">
             <a
-              href="mailto:contact@lootops.me"
+              href="mailto:hello@subhanh.com"
               className="inline-flex items-center gap-2 px-5 py-3 rounded-lg font-bold text-sm bg-[#15803D] hover:bg-[#166534] text-white shadow-xs transition-colors"
             >
-              <span>contact@lootops.me</span>
+              <span>hello@subhanh.com</span>
               <ExternalLink className="w-4 h-4" />
             </a>
           </div>
