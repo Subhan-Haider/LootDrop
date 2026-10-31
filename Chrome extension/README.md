@@ -2,7 +2,7 @@
 <div align="center">
 
 #  LootOps
-### Tactical Game Intel for Epic & Steam
+### Free Games Tracker & Alerts for Epic & Steam
 
 [![Version](https://img.shields.io/badge/version-1.0.9-violet?style=for-the-badge&logo=rocket)](https://github.com/Subhan-Haider/LootOps)
 [![Status](https://img.shields.io/badge/status-OPERATIONAL-green?style=for-the-badge&logo=broadcast-tower)](https://github.com/Subhan-Haider/LootOps)

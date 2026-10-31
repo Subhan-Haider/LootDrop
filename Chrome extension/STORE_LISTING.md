@@ -2,9 +2,9 @@
 
 ## Product Details
 
-**Title:** LootOps: Epic & Steam Games
+**Title:** LootOps: Free Games Tracker (Epic & Steam)
 
-**Summary:** Tactical HUD for free games. LootOps tracks every free loot drop from Epic Games and Steam.
+**Summary:** Track 100% free PC games and giveaways on Epic Games & Steam. Get instant alerts and never miss a free game again.
 
 **Description:**
 **SECURE HIGH-VALUE GAME ASSETS. ZERO COST.**
