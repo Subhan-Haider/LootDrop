@@ -189,6 +189,13 @@ npm run build
 npm run start
 ```
 
+### 6. Run the Automated Reddit Bot
+Automatically scans for verified 100% free PC games (Epic Games & Steam) and posts them to your target subreddit:
+```bash
+npm run reddit:bot
+```
+*(Can also be triggered via endpoint: `GET /api/notify-reddit` or `GET /api/notify-reddit?force=true`)*
+
 ---
 
 ## 🌐 Deployment Instructions (Vercel)
