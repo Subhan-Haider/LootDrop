@@ -84,10 +84,19 @@ export default function AboutPage() {
           <p className="text-sm sm:text-base text-[#68736B] leading-relaxed">
             Have questions, feedback, or a partnership inquiry? Reach out to our team directly.
           </p>
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap gap-3">
+            <a
+              href="https://support.subhanh.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg font-bold text-sm bg-[#15803D] hover:bg-[#166534] text-white shadow-xs transition-colors"
+            >
+              <span>Contact Support</span>
+              <ExternalLink className="w-4 h-4" />
+            </a>
             <a
               href="mailto:hello@subhanh.com"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg font-bold text-sm bg-[#15803D] hover:bg-[#166534] text-white shadow-xs transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg font-bold text-sm bg-white border border-[#E5EAE5] hover:border-[#15803D] text-[#17211B] hover:text-[#15803D] shadow-xs transition-colors"
             >
               <span>hello@subhanh.com</span>
               <ExternalLink className="w-4 h-4" />

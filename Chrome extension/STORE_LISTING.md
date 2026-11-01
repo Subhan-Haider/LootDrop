@@ -77,7 +77,7 @@ LootOps is built for the gamer who wants a professional, clutter-free tool. No a
 `https://microsoftedge.microsoft.com/addons/detail/lootops-epic-steam-gam/lfgnmjjplgmbkbcbinoioclbmjkbejoe`
 
 **Support URL:**
-`https://github.com/Subhan-Haider/LootDrop/issues`
+`https://support.subhanh.com/`
 
 **Mature Content:**
 **No.** (This extension does not contain mature content).

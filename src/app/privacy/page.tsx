@@ -61,6 +61,10 @@ export default function PrivacyPage() {
             </h2>
             <p>
               If you have any questions or feedback regarding our privacy practices, please contact us at{' '}
+              <a href="https://support.subhanh.com/" target="_blank" rel="noopener noreferrer" className="text-[#15803D] font-bold hover:underline">
+                https://support.subhanh.com/
+              </a>{' '}
+              or via email at{' '}
               <a href="mailto:hello@subhanh.com" className="text-[#15803D] font-bold hover:underline">
                 hello@subhanh.com
               </a>.

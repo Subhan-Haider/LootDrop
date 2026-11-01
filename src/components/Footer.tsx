@@ -163,9 +163,11 @@ export function Footer() {
           </a>
 
           <a
-            href="mailto:hello@subhanh.com"
+            href="https://support.subhanh.com/"
+            target="_blank"
+            rel="noopener noreferrer"
             className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-[#F8FAF8] border border-[#E5EAE5] hover:border-[#15803D] hover:bg-[#DCFCE7] text-[#17211B] hover:text-[#15803D] flex items-center justify-center transition-all shadow-2xs hover:scale-105 active:scale-95"
-            title="Contact Support"
+            title="Contact Support (hello@subhanh.com)"
             aria-label="Contact LootOps Support"
           >
             <Mail className="w-5 h-5" />
@@ -274,7 +276,9 @@ export function Footer() {
                 Privacy Policy
               </Link>
               <a
-                href="mailto:hello@subhanh.com"
+                href="https://support.subhanh.com/"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex items-center justify-center min-h-[44px] py-1 text-[#68736B] hover:text-[#15803D] active:text-[#15803D] transition-colors leading-tight text-center"
               >
                 Contact

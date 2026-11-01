@@ -32,4 +32,4 @@ These requests are standard HTTP requests and are subject to the respective priv
 
 ## 6. Contact
 If you have questions about this policy, please open an issue on our GitHub repository:
-https://github.com/Subhan-Haider/LootOps
+https://support.subhanh.com/
