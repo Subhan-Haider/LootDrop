@@ -11,10 +11,10 @@ import { GameItem } from '@/types/game';
 describe('Reddit Bot Unit Tests', () => {
   const baseItem: GameItem = {
     id: 'reddit-test-1',
-    title: 'Sorry We\'re Closed',
+    title: 'LootOps Test Giveaway Game',
     imageUrl: 'https://example.com/cover.jpg',
     storeName: 'Epic Games Store',
-    storeUrl: 'https://store.epicgames.com/p/sorry-were-closed',
+    storeUrl: 'https://store.epicgames.com/p/lootops-test-game',
     gameType: 'giveaway',
     originalPrice: 24.99,
     currentPrice: 0,
@@ -41,7 +41,7 @@ describe('Reddit Bot Unit Tests', () => {
   describe('Post Title & Body Formatting', () => {
     it('formats Epic Games post title with price and 100% OFF', () => {
       const title = formatRedditTitle(baseItem);
-      expect(title).toBe("[Epic Games] Sorry We're Closed ($24.99 -> FREE / 100% OFF)");
+      expect(title).toBe('[Epic Games] LootOps Test Giveaway Game ($24.99 -> FREE / 100% OFF)');
     });
 
     it('formats Steam post title properly', () => {
@@ -58,8 +58,8 @@ describe('Reddit Bot Unit Tests', () => {
 
     it('formats self-text with markdown link, expiration and support link', () => {
       const text = formatRedditSelfText(baseItem);
-      expect(text).toContain("Claim Sorry We're Closed on Epic Games Store");
-      expect(text).toContain('https://store.epicgames.com/p/sorry-were-closed');
+      expect(text).toContain('Claim LootOps Test Giveaway Game on Epic Games Store');
+      expect(text).toContain('https://store.epicgames.com/p/lootops-test-game');
       expect(text).toContain('FREE / 100% OFF');
       expect(text).toContain('https://lootops.me');
       expect(text).toContain('https://support.subhanh.com/');
@@ -155,7 +155,7 @@ describe('Reddit Bot Unit Tests', () => {
       const run1 = await notifyOfficialFreeGamesToReddit([baseItem]);
       expect(run1.success).toBe(true);
       expect(run1.sentCount).toBe(1);
-      expect(run1.postedTitles).toContain("Sorry We're Closed");
+      expect(run1.postedTitles).toContain('LootOps Test Giveaway Game');
 
       // Second run without force: duplicate must be skipped
       const run2 = await notifyOfficialFreeGamesToReddit([baseItem]);
