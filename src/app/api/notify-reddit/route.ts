@@ -41,6 +41,8 @@ export async function GET(request: Request) {
       })),
       newPostsCreated: result.sentCount,
       postedTitles: result.postedTitles,
+      deletedExpiredCount: result.deletedCount,
+      deletedExpiredTitles: result.deletedTitles,
       results: result.results,
       error: result.error,
     });

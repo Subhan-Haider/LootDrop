@@ -2,6 +2,9 @@
 
 # dependencies
 /node_modules
+**/node_modules
+lootops-bot/dist
+lootops-bot/public/*.js*
 /.pnp
 .pnp.*
 .yarn/*

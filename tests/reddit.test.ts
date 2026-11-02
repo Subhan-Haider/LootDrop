@@ -5,6 +5,11 @@ import {
   getRedditConfig,
   notifyOfficialFreeGamesToReddit,
   resetRedditNotifiedState,
+  deleteRedditPost,
+  deleteExpiredRedditPosts,
+  recordActiveRedditPost,
+  loadActiveRedditPosts,
+  saveActiveRedditPosts,
 } from '@/lib/reddit';
 import { GameItem } from '@/types/game';
 
@@ -35,6 +40,7 @@ describe('Reddit Bot Unit Tests', () => {
 
   beforeEach(() => {
     resetRedditNotifiedState();
+    saveActiveRedditPosts([]);
     vi.restoreAllMocks();
   });
 
@@ -58,9 +64,9 @@ describe('Reddit Bot Unit Tests', () => {
 
     it('formats self-text with markdown link, expiration and support link', () => {
       const text = formatRedditSelfText(baseItem);
-      expect(text).toContain('Claim LootOps Test Giveaway Game on Epic Games Store');
+      expect(text).toContain('Claim LootOps Test Giveaway Game on Epic Games');
       expect(text).toContain('https://store.epicgames.com/p/lootops-test-game');
-      expect(text).toContain('FREE / 100% OFF');
+      expect(text).toContain('FREE (100% OFF)');
       expect(text).toContain('https://lootops.me');
       expect(text).toContain('https://support.subhanh.com/');
     });
@@ -151,23 +157,113 @@ describe('Reddit Bot Unit Tests', () => {
         return Promise.reject(new Error('Unknown URL: ' + url));
       }) as any;
 
+      const dynamicItem: GameItem = {
+        ...baseItem,
+        title: `LootOps Unique Game ${Date.now()}_${Math.random()}`,
+      };
+
       // First run: should submit
-      const run1 = await notifyOfficialFreeGamesToReddit([baseItem]);
+      const run1 = await notifyOfficialFreeGamesToReddit([dynamicItem]);
       expect(run1.success).toBe(true);
       expect(run1.sentCount).toBe(1);
-      expect(run1.postedTitles).toContain('LootOps Test Giveaway Game');
+      expect(run1.postedTitles).toContain(dynamicItem.title);
 
       // Second run without force: duplicate must be skipped
-      const run2 = await notifyOfficialFreeGamesToReddit([baseItem]);
+      const run2 = await notifyOfficialFreeGamesToReddit([dynamicItem]);
       expect(run2.success).toBe(true);
       expect(run2.sentCount).toBe(0);
 
       // Third run with force: should re-submit
-      const run3 = await notifyOfficialFreeGamesToReddit([baseItem], true);
+      const run3 = await notifyOfficialFreeGamesToReddit([dynamicItem], true);
       expect(run3.success).toBe(true);
       expect(run3.sentCount).toBe(1);
 
       process.env = originalEnv;
+    });
+  });
+
+  describe('Auto-Deletion of Expired Reddit Posts', () => {
+    it('deletes a post via Reddit /api/del endpoint', async () => {
+      let deletedPostId = '';
+      global.fetch = vi.fn().mockImplementation((url: string, opts: any) => {
+        if (url.includes('/api/del')) {
+          deletedPostId = new URLSearchParams(opts.body).get('id') || '';
+          return Promise.resolve({ ok: true, text: () => Promise.resolve('{}') });
+        }
+        return Promise.reject(new Error('Unknown URL: ' + url));
+      }) as any;
+
+      const config = {
+        username: 'test_user',
+        subreddit: 'lootops_bot_dev',
+        userAgent: 'test_agent',
+        postKind: 'link' as const,
+      };
+
+      const result = await deleteRedditPost('mock_post_123', config, 'test_token');
+      expect(result.success).toBe(true);
+      expect(deletedPostId).toBe('t3_mock_post_123');
+    });
+
+    it('sweeps and deletes only expired deals while keeping active ones', async () => {
+      const deletedIds: string[] = [];
+      global.fetch = vi.fn().mockImplementation((url: string, opts: any) => {
+        if (url.includes('/api/v1/access_token')) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ access_token: 'fake_mock_token', expires_in: 3600 }),
+          });
+        }
+        if (url.includes('/api/del')) {
+          const id = new URLSearchParams(opts.body).get('id') || '';
+          deletedIds.push(id);
+          return Promise.resolve({ ok: true, text: () => Promise.resolve('{}') });
+        }
+        return Promise.reject(new Error('Unknown URL: ' + url));
+      }) as any;
+
+      const activePosts = [
+        {
+          id: 'game-expired-1',
+          title: 'Expired Free Game 1',
+          postId: 't3_exp001',
+          postUrl: 'https://reddit.com/r/test/comments/exp001',
+          expiresAt: '2026-10-01T00:00:00Z', // in the past
+          postedAt: '2026-09-25T00:00:00Z',
+          store: 'Epic Games Store',
+        },
+        {
+          id: 'game-active-2',
+          title: 'Still Active Free Game 2',
+          postId: 't3_act002',
+          postUrl: 'https://reddit.com/r/test/comments/act002',
+          expiresAt: '2026-12-31T23:59:59Z', // in the future
+          postedAt: '2026-10-31T00:00:00Z',
+          store: 'Steam',
+        },
+      ];
+
+      saveActiveRedditPosts(activePosts);
+
+      const config = {
+        username: 'test_user',
+        subreddit: 'lootops_bot_dev',
+        userAgent: 'test_agent',
+        postKind: 'link' as const,
+        accessToken: 'fake_token',
+      };
+
+      const sweep = await deleteExpiredRedditPosts(config, new Date('2026-11-01T12:00:00Z'));
+
+      expect(sweep.deletedCount).toBe(1);
+      expect(sweep.deletedTitles).toContain('Expired Free Game 1');
+      expect(sweep.remainingCount).toBe(1);
+      expect(deletedIds).toContain('t3_exp001');
+
+      const remaining = loadActiveRedditPosts();
+      expect(remaining.length).toBe(1);
+      expect(remaining[0].title).toBe('Still Active Free Game 2');
+      saveActiveRedditPosts([]);
     });
   });
 });

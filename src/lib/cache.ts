@@ -4,6 +4,7 @@ import { fetchSteamPromotions, getVerifiedSteamFreeToPlay } from './providers/st
 import { fetchCheapSharkDeals } from './providers/cheapshark';
 import { normalizeAndAggregateGames } from './normalize';
 import { notifyOfficialFreeGames } from './discord';
+import { notifyOfficialFreeGamesToReddit } from './reddit';
 
 interface CacheStorage {
   data: GamesDataResponse | null;
@@ -165,6 +166,11 @@ export async function getAggregatedGamesData(forceRefresh = false): Promise<Game
   // Notify Discord for any newly detected official free games (Steam & Epic)
   notifyOfficialFreeGames(response.items).catch(err => {
     console.warn('[Discord Notification Background Warning]:', err);
+  });
+
+  // Notify Reddit for any newly detected official free games (Steam & Epic) & delete expired posts
+  notifyOfficialFreeGamesToReddit(response.items).catch(err => {
+    console.warn('[Reddit Notification Background Warning]:', err);
   });
 
   return response;

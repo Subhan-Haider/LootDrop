@@ -1,0 +1,42 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "lootops-bot",
+  "post": {
+    "entrypoints": {
+      "default": {
+        "entry": "splash.html"
+      },
+      "game": {
+        "entry": "game.html"
+      }
+    }
+  },
+  "server": {},
+  "menu": {
+    "items": [
+      {
+        "label": "[LootOps] Post Free Games",
+        "description": "Fetch and post the latest 100% free PC games from LootOps.",
+        "location": "subreddit",
+        "endpoint": "/internal/on/menu/new-post"
+      }
+    ]
+  },
+  "triggers": {
+    "onAppInstall": "/internal/on/app/install"
+  },
+  "scheduler": {
+    "tasks": {
+      "postFreeGames": {
+        "endpoint": "/internal/cron/post-free-games",
+        "cron": "*/10 * * * *"
+      }
+    }
+  },
+  "scripts": {
+    "dev": "npm run build"
+  },
+  "dev": {
+    "subreddit": "lootops_bot_dev"
+  }
+}
