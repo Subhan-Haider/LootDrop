@@ -3,8 +3,8 @@ import {
   runServerDealCycle,
   startServerBackgroundPoller,
   stopServerBackgroundPoller,
-} from '@/lib/poller';
-import * as cacheModule from '@/lib/cache';
+} from '../src/lib/poller';
+import * as cacheModule from '../src/lib/cache';
 
 describe('Server Background Deal Poller', () => {
   beforeEach(() => {

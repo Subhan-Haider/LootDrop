@@ -10,8 +10,8 @@ import {
   recordActiveRedditPost,
   loadActiveRedditPosts,
   saveActiveRedditPosts,
-} from '@/lib/reddit';
-import { GameItem } from '@/types/game';
+} from '../src/lib/reddit';
+import { GameItem } from '../src/types/game';
 
 describe('Reddit Bot Unit Tests', () => {
   const baseItem: GameItem = {
