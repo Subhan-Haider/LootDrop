@@ -44,6 +44,9 @@ export const metadata: Metadata = {
       { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
     ],
   },
+  other: {
+    'msvalidate.01': '6EB0377EFA86914729CD8CA0B46DE346',
+  },
 };
 
 export default function RootLayout({
