@@ -18,11 +18,33 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   const baseUrl = `${protocol}://${host}`;
 
   return {
-    rules: {
-      userAgent: '*',
-      allow: '/',
-      disallow: '/api/',
-    },
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: '/api/',
+      },
+      {
+        userAgent: [
+          'Amazonbot',
+          'Applebot-Extended',
+          'Bytespider',
+          'CCBot',
+          'ClaudeBot',
+          'Claude-Web',
+          'Diffbot',
+          'FacebookBot',
+          'Google-Extended',
+          'GPTBot',
+          'meta-externalagent',
+          'omgili',
+          'PerplexityBot',
+          'cohere-ai',
+          'MistralAI-Training',
+        ],
+        disallow: '/',
+      },
+    ],
     sitemap: `${baseUrl}/sitemap.xml`,
   };
 }
