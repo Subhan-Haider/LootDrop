@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { GameItem } from '@/types/game';
-import { isOfficialFreeGame } from '@/lib/discord';
+import { GameItem } from '../types/game';
+import { isOfficialFreeGame } from './discord';
 
 const TRACKER_FILE = path.join(process.cwd(), 'data', 'notified_reddit.json');
 const ACTIVE_POSTS_FILE = path.join(process.cwd(), 'data', 'active_reddit_posts.json');

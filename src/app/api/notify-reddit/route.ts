@@ -4,7 +4,7 @@ import { isOfficialFreeGame } from '@/lib/discord';
 import {
   getRedditConfig,
   notifyOfficialFreeGamesToReddit,
-} from '@/lib/reddit';
+} from '../../../lib/reddit';
 
 export async function GET(request: Request) {
   try {
