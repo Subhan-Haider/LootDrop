@@ -74,3 +74,4 @@ pub async fn fetch_cheapshark_deals(client: &reqwest::Client) -> Result<Vec<Game
 
     Ok(items)
 }
+

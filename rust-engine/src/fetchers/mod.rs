@@ -37,3 +37,4 @@ pub async fn fetch_all_stores(client: &reqwest::Client) -> Vec<GameItem> {
 
     combined
 }
+

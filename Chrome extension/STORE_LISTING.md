@@ -30,7 +30,7 @@ Receive immediate "Supply Drop" notifications the moment a price hits $0.00.
 *   **Status Indicators:** Smart countdown timers warn you of expiring offers (White = Stable, Orange = Urgent, Red = Critical).
 
 **Why Install?**
-LootOps is built for the gamer who wants a professional, clutter-free tool. No ads, no bloat—just pure actionable intel on free games.
+LootOps is built for the gamer who wants a professional, clutter-free tool. No ads, no bloat-just pure actionable intel on free games.
 
 *Note: This extension is not affiliated with Epic Games or Valve Corporation.*
 

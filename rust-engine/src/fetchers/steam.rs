@@ -69,3 +69,4 @@ pub async fn fetch_steam_specials(client: &reqwest::Client) -> Result<Vec<GameIt
 
     Ok(items)
 }
+

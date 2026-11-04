@@ -36,3 +36,4 @@ pub struct GamesDataResponse {
     pub last_updated: String,
     pub cached: bool,
 }
+

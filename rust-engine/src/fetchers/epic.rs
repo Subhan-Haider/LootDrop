@@ -122,3 +122,4 @@ pub async fn fetch_epic_promotions(client: &reqwest::Client) -> Result<Vec<GameI
 
     Ok(items)
 }
+

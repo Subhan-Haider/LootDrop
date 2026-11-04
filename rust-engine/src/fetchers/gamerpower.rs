@@ -79,3 +79,4 @@ pub async fn fetch_gamerpower_giveaways(client: &reqwest::Client) -> Result<Vec<
 
     Ok(items)
 }
+

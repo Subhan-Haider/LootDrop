@@ -1,4 +1,4 @@
-# LootOps — Project Guidelines for Claude Code
+# LootOps - Project Guidelines for Claude Code
 
 ## Overview
 LootOps is a high-performance web platform that tracks 100% off limited-time free-to-keep PC games (Epic Games Store and Steam) and verified PC game deals with historical lowest pricing.
