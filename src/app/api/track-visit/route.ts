@@ -7,8 +7,8 @@ export function getAdminDiscordWebhookUrl(): string | null {
   return cleaned.startsWith('https://discord') ? cleaned : null;
 }
 
-// 30-second cooldown per IP to prevent rapid duplicate clicks while staying responsive
-const COOLDOWN_MS = 30 * 1000;
+// 10-second cooldown per IP to prevent rapid flooding while staying responsive for testing
+const COOLDOWN_MS = 10 * 1000;
 const ipCooldownMap = new Map<string, number>();
 
 function isKnownBot(ua: string): boolean {
@@ -131,9 +131,13 @@ export async function handleVisitNotification(req: NextRequest) {
     const { device, browser, os } = parseUserAgent(ua);
     const trafficSource = formatReferrer(referrer);
 
+    const pingMention = process.env.ADMIN_DISCORD_MENTION ? `${process.env.ADMIN_DISCORD_MENTION} ` : '';
+    const contentText = `${pingMention}🔔 **New Visitor Alert:** A user just arrived on \`${path}\` (${locationStr})`;
+
     const embed = {
       username: 'LootOps Live Traffic',
       avatar_url: 'https://lootops.me/icon.png',
+      content: contentText,
       embeds: [
         {
           title: '🟢 New Website Visitor',
