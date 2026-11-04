@@ -4,19 +4,24 @@ import { deduplicateGames } from '@/lib/deduplicate';
 import { GameItem } from '@/types/game';
 
 describe('Steam Provider & Direct Giveaway Detection', () => {
-  it('detects Asleep: Act 1 as a direct official Steam giveaway', async () => {
-    const { giveaways } = await fetchSteamPromotions();
-    const asleep = giveaways.find(g => g.title.toLowerCase().includes('asleep'));
+  it('correctly filters giveaways and excludes paid or expired games and F2P DLCs', async () => {
+    const { giveaways, deals } = await fetchSteamPromotions();
+    expect(Array.isArray(giveaways)).toBe(true);
+    expect(Array.isArray(deals)).toBe(true);
 
-    expect(asleep).toBeDefined();
-    expect(asleep?.storeName).toBe('Steam');
-    expect(asleep?.isGiveaway).toBe(true);
-    expect(asleep?.currentPrice).toBe(0);
-    expect(asleep?.storeUrl).toContain('store.steampowered.com/app/1583850');
+    giveaways.forEach(g => {
+      expect(['Steam', 'Other']).toContain(g.storeName);
+      expect(g.isGiveaway).toBe(true);
+      expect(g.currentPrice).toBe(0);
+    });
 
     // Hexologic's promotion on Steam ended ($4.99) - verify it is excluded from giveaways
     const hexologic = giveaways.find(g => g.title.toLowerCase().includes('hexologic'));
     expect(hexologic).toBeUndefined();
+
+    // Asleep: Act 1 promotion ended ($9.99) - verify it is excluded from giveaways once expired
+    const asleep = giveaways.find(g => g.title.toLowerCase().includes('asleep'));
+    expect(asleep).toBeUndefined();
 
     // Always-free DLCs / F2P starter packs without a positive base price must NOT be shown as limited-time giveaways
     const twoPoint = giveaways.find(g => g.title.toLowerCase().includes('two point hospital'));

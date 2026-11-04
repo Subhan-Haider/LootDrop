@@ -41,7 +41,7 @@ describe('Mobile-Friendly Premium Footer Requirements', () => {
 
   it('includes About section with working About LootOps, Privacy Policy, and Contact', () => {
     expect(footerContent).toContain('About LootOps');
-    expect(footerContent).toContain('href="/about"');
+    expect(footerContent).toContain('https://about.subhanh.com/');
     expect(footerContent).toContain('href="/privacy"');
     expect(footerContent).toContain('hello@subhanh.com');
   });

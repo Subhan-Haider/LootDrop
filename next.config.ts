@@ -12,6 +12,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        source: '/about',
+        destination: 'https://about.subhanh.com/',
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

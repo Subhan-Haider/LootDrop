@@ -263,12 +263,14 @@ export function Footer() {
               About
             </h4>
             <div className="space-y-0.5">
-              <Link
-                href="/about"
+              <a
+                href="https://about.subhanh.com/"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex items-center justify-center min-h-[44px] py-1 text-[#68736B] hover:text-[#15803D] active:text-[#15803D] transition-colors leading-tight text-center"
               >
                 About LootOps
-              </Link>
+              </a>
               <Link
                 href="/privacy"
                 className="flex items-center justify-center min-h-[44px] py-1 text-[#68736B] hover:text-[#15803D] active:text-[#15803D] transition-colors leading-tight text-center"
