@@ -62,6 +62,50 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
+                try {
+                  var origSetAttr = Element.prototype.setAttribute;
+                  Element.prototype.setAttribute = function(name, val) {
+                    if (name === 'bis_skin_checked') return;
+                    return origSetAttr.apply(this, arguments);
+                  };
+                  if (typeof document !== 'undefined') {
+                    var scrubBis = function() {
+                      try {
+                        var els = document.querySelectorAll('[bis_skin_checked]');
+                        for (var i = 0; i < els.length; i++) {
+                          els[i].removeAttribute('bis_skin_checked');
+                        }
+                      } catch (e) {}
+                    };
+                    scrubBis();
+                    if (typeof MutationObserver !== 'undefined') {
+                      var mo = new MutationObserver(function(muts) {
+                        for (var i = 0; i < muts.length; i++) {
+                          var m = muts[i];
+                          if (m.type === 'attributes' && m.attributeName === 'bis_skin_checked') {
+                            m.target.removeAttribute('bis_skin_checked');
+                          }
+                        }
+                      });
+                      mo.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['bis_skin_checked'] });
+                    }
+                  }
+                } catch (e) {}
+
+                try {
+                  var origConsoleError = console.error;
+                  console.error = function() {
+                    var combined = '';
+                    for (var i = 0; i < arguments.length; i++) {
+                      combined += ' ' + String(arguments[i] && arguments[i].message ? arguments[i].message : arguments[i]);
+                    }
+                    if (combined.indexOf('bis_skin_checked') !== -1) {
+                      return;
+                    }
+                    return origConsoleError.apply(console, arguments);
+                  };
+                } catch (e) {}
+
                 function isExtensionError(f, s, m) {
                   var str = (f || '') + ' ' + (s || '') + ' ' + (m || '');
                   return str.indexOf('chrome-extension://') !== -1 ||
