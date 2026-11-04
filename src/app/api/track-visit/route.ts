@@ -8,7 +8,7 @@ export function getAdminDiscordWebhookUrl(): string | null {
 }
 
 // 5-second cooldown per IP to prevent rapid flooding while staying responsive for testing
-const COOLDOWN_MS = 5 * 1000;
+const COOLDOWN_MS = 2 * 1000;
 const ipCooldownMap = new Map<string, number>();
 
 function isKnownBot(ua: string): boolean {
@@ -107,11 +107,12 @@ export async function handleVisitNotification(req: NextRequest) {
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
       '127.0.0.1';
 
-    // 30-second cooldown per IP to prevent rapid duplicate clicks while staying responsive
+    const isLocalhost = ip === '127.0.0.1' || ip === '::1' || ip === 'localhost';
+    const cooldownKey = `${ip}:${path}`;
     const now = Date.now();
     const lastSeen = ipCooldownMap.get(ip);
-    if (lastSeen && now - lastSeen < COOLDOWN_MS) {
-      console.log(`[Admin Visitor Notification] Rate limited IP ${ip} (cooldown active)`);
+    if (!isLocalhost && lastSeen && now - lastSeen < COOLDOWN_MS) {
+      console.log(`[Admin Visitor Notification] Rate limited IP ${cooldownKey} (cooldown active)`);
       return NextResponse.json({ ok: true, rateLimited: true });
     }
     ipCooldownMap.set(ip, now);
