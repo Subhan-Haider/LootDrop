@@ -1,10 +1,48 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { POST } from '@/app/api/track-visit/route';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { POST, getAdminDiscordWebhookUrl } from '@/app/api/track-visit/route';
 import { NextRequest } from 'next/server';
 
 describe('Admin Visitor Discord Notification Tracker', () => {
+  const origEnv = process.env.ADMIN_DISCORD_WEBHOOK_URL;
+
   beforeEach(() => {
     vi.restoreAllMocks();
+    process.env.ADMIN_DISCORD_WEBHOOK_URL =
+      'https://discord.com/api/webhooks/1234567890/test_admin_webhook_token';
+  });
+
+  afterEach(() => {
+    process.env.ADMIN_DISCORD_WEBHOOK_URL = origEnv;
+  });
+
+  it('safely extracts and cleans ADMIN_DISCORD_WEBHOOK_URL from .env', () => {
+    process.env.ADMIN_DISCORD_WEBHOOK_URL =
+      '  https://discord.com/api/webhooks/123/token.  ';
+    expect(getAdminDiscordWebhookUrl()).toBe(
+      'https://discord.com/api/webhooks/123/token'
+    );
+
+    delete process.env.ADMIN_DISCORD_WEBHOOK_URL;
+    expect(getAdminDiscordWebhookUrl()).toBeNull();
+  });
+
+  it('safely skips notification if ADMIN_DISCORD_WEBHOOK_URL is missing from .env', async () => {
+    delete process.env.ADMIN_DISCORD_WEBHOOK_URL;
+    const fetchSpy = vi.spyOn(global, 'fetch');
+
+    const req = new NextRequest('http://localhost:3000/api/track-visit', {
+      method: 'POST',
+      headers: {
+        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      },
+      body: JSON.stringify({ path: '/' }),
+    });
+
+    const res = await POST(req);
+    const data = await res.json();
+    expect(data.ok).toBe(true);
+    expect(data.skipped).toBe('no_webhook');
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('successfully handles visitor tracking and sends Discord webhook', async () => {
@@ -121,3 +159,4 @@ describe('Admin Visitor Discord Notification Tracker', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
+

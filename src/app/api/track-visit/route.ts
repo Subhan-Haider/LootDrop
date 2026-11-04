@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const ADMIN_WEBHOOK_URL =
-  process.env.ADMIN_DISCORD_WEBHOOK_URL ||
-  'https://discord.com/api/webhooks/1567664956789366837/W2xCZWN445Yr0SIJGMQ-iRfTEN9--cxhVXhT32vhiaKIq6-oVlFQZY7ct6zACKQqj83G';
+export function getAdminDiscordWebhookUrl(): string | null {
+  const raw = process.env.ADMIN_DISCORD_WEBHOOK_URL;
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/\.+$/, '');
+  return cleaned.startsWith('https://discord') ? cleaned : null;
+}
 
 // Rate limit cache: IP -> timestamp of last notification (5-minute cooldown)
 const COOLDOWN_MS = 5 * 60 * 1000;
@@ -99,6 +102,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, skipped: 'bot' });
     }
 
+    const webhookUrl = getAdminDiscordWebhookUrl();
+    if (!webhookUrl) {
+      return NextResponse.json({ ok: true, skipped: 'no_webhook' });
+    }
+
     const ip =
       req.headers.get('cf-connecting-ip') ||
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
@@ -187,7 +195,7 @@ export async function POST(req: NextRequest) {
     };
 
     // Send Discord webhook asynchronously
-    fetch(ADMIN_WEBHOOK_URL, {
+    fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(embed),
@@ -201,3 +209,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 }
+
