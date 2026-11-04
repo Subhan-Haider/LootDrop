@@ -7,28 +7,22 @@ export function getAdminDiscordWebhookUrl(): string | null {
   return cleaned.startsWith('https://discord') ? cleaned : null;
 }
 
-// Rate limit cache: IP -> timestamp of last notification (5-minute cooldown)
-const COOLDOWN_MS = 5 * 60 * 1000;
+// 30-second cooldown per IP to prevent rapid duplicate clicks while staying responsive
+const COOLDOWN_MS = 30 * 1000;
 const ipCooldownMap = new Map<string, number>();
 
 function isKnownBot(ua: string): boolean {
   const lower = ua.toLowerCase();
   return (
-    lower.includes('bot') ||
-    lower.includes('crawler') ||
-    lower.includes('spider') ||
     lower.includes('googlebot') ||
     lower.includes('bingbot') ||
     lower.includes('yandex') ||
-    lower.includes('baidu') ||
-    lower.includes('duckduck') ||
+    lower.includes('baiduspider') ||
+    lower.includes('duckduckbot') ||
     lower.includes('semrush') ||
     lower.includes('ahrefs') ||
     lower.includes('uptimerobot') ||
-    lower.includes('headlesschrome') ||
-    lower.includes('python-requests') ||
-    lower.includes('curl') ||
-    lower.includes('wget')
+    lower.includes('headlesschrome')
   );
 }
 
@@ -57,7 +51,7 @@ function parseUserAgent(ua: string): { device: string; browser: string; os: stri
 
 function formatCountry(countryCode?: string | null, city?: string | null): string {
   if (!countryCode || countryCode === 'XX') {
-    return '🌍 Unknown Location';
+    return '🌍 Global / Direct';
   }
 
   // Convert 2-letter country code to Unicode Flag Emoji
@@ -90,8 +84,14 @@ function formatReferrer(raw?: string | null): string {
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function handleVisitNotification(req: NextRequest) {
   try {
+    const webhookUrl = getAdminDiscordWebhookUrl();
+    if (!webhookUrl) {
+      console.warn('[Admin Visitor Notification] ADMIN_DISCORD_WEBHOOK_URL is not set in environment.');
+      return NextResponse.json({ ok: true, skipped: 'no_webhook' });
+    }
+
     const body = await req.json().catch(() => ({}));
     const path = typeof body.path === 'string' ? body.path : '/';
     const referrer = typeof body.referrer === 'string' ? body.referrer : '';
@@ -102,26 +102,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, skipped: 'bot' });
     }
 
-    const webhookUrl = getAdminDiscordWebhookUrl();
-    if (!webhookUrl) {
-      return NextResponse.json({ ok: true, skipped: 'no_webhook' });
-    }
-
     const ip =
       req.headers.get('cf-connecting-ip') ||
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
       '127.0.0.1';
 
-    // 5-minute cooldown per IP to prevent spamming
+    // 30-second cooldown per IP to prevent rapid duplicate clicks while staying responsive
     const now = Date.now();
     const lastSeen = ipCooldownMap.get(ip);
     if (lastSeen && now - lastSeen < COOLDOWN_MS) {
+      console.log(`[Admin Visitor Notification] Rate limited IP ${ip} (cooldown active)`);
       return NextResponse.json({ ok: true, rateLimited: true });
     }
     ipCooldownMap.set(ip, now);
 
     // Clean up old IP entries periodically
-    if (ipCooldownMap.size > 1000) {
+    if (ipCooldownMap.size > 500) {
       for (const [key, timestamp] of ipCooldownMap.entries()) {
         if (now - timestamp > COOLDOWN_MS) {
           ipCooldownMap.delete(key);
@@ -194,14 +190,19 @@ export async function POST(req: NextRequest) {
       ],
     };
 
-    // Send Discord webhook asynchronously
-    fetch(webhookUrl, {
+    console.log(`[Admin Visitor Notification] Sending alert for path: ${path} (IP: ${ip}, Loc: ${locationStr})`);
+
+    const discordRes = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(embed),
-    }).catch(err => {
-      console.warn('[Admin Visitor Notification Warning]:', err);
     });
+
+    if (!discordRes.ok) {
+      console.warn(`[Admin Visitor Notification] Discord webhook returned HTTP ${discordRes.status}: ${await discordRes.text()}`);
+    } else {
+      console.log(`[Admin Visitor Notification] Discord notification delivered successfully (Status ${discordRes.status})`);
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
@@ -210,3 +211,10 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function POST(req: NextRequest) {
+  return handleVisitNotification(req);
+}
+
+export async function GET(req: NextRequest) {
+  return handleVisitNotification(req);
+}

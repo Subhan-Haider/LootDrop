@@ -5,44 +5,40 @@ import { usePathname } from 'next/navigation';
 
 export function AdminVisitorTracker() {
   const pathname = usePathname();
-  const trackedRef = useRef(false);
+  const lastPathRef = useRef<string>('');
 
   useEffect(() => {
-    // Only track once per browser session to prevent webhook flooding
-    if (trackedRef.current) return;
     if (typeof window === 'undefined') return;
 
+    const currentPath = pathname || window.location.pathname || '/';
+    // Don't re-ping if already pinged for this exact path on the same render
+    if (lastPathRef.current === currentPath) return;
+    lastPathRef.current = currentPath;
+
     try {
-      const sessionKey = 'lootops_visit_session_tracked';
-      const alreadyTracked = sessionStorage.getItem(sessionKey);
-      if (alreadyTracked) {
-        trackedRef.current = true;
+      // 15-second client throttle to avoid spamming on rapid back-and-forth clicks
+      const storageKey = 'lootops_last_visit_ts';
+      const lastTs = Number(sessionStorage.getItem(storageKey) || '0');
+      const now = Date.now();
+      if (now - lastTs < 15000) {
         return;
       }
-
-      sessionStorage.setItem(sessionKey, '1');
-      trackedRef.current = true;
+      sessionStorage.setItem(storageKey, String(now));
 
       const payload = {
-        path: pathname || window.location.pathname || '/',
+        path: currentPath,
         referrer: document.referrer || '',
         screen: `${window.screen?.width || 0}x${window.screen?.height || 0}`,
         language: navigator.language || '',
       };
 
-      const jsonStr = JSON.stringify(payload);
-
-      if (navigator.sendBeacon) {
-        const blob = new Blob([jsonStr], { type: 'application/json' });
-        navigator.sendBeacon('/api/track-visit', blob);
-      } else {
-        fetch('/api/track-visit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: jsonStr,
-          keepalive: true,
-        }).catch(() => {});
-      }
+      // Use standard fetch to /api/visit (never blocked by Brave Shields or adblockers)
+      fetch('/api/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      }).catch(() => {});
     } catch {
       // Non-critical tracking - fail silently
     }
