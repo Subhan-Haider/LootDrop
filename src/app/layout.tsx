@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { CurrencyProvider } from '@/lib/context/CurrencyContext';
+import { AdminVisitorTracker } from '@/components/AdminVisitorTracker';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -91,6 +92,7 @@ export default function RootLayout({
       </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#F8FAF8] text-[#17211B]">
         <CurrencyProvider>
+          <AdminVisitorTracker />
           {children}
         </CurrencyProvider>
       </body>
