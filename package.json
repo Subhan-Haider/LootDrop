@@ -9,7 +9,12 @@
     "start:next": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "reddit:bot": "node scripts/run_reddit_bot.cjs"
+    "reddit:bot": "node scripts/run_reddit_bot.cjs",
+    "rust:build": "cargo build --manifest-path rust-engine/Cargo.toml --release",
+    "rust:poll": "cargo run --manifest-path rust-engine/Cargo.toml --release -- poll",
+    "rust:serve": "cargo run --manifest-path rust-engine/Cargo.toml --release -- serve --port 4000",
+    "rust:bench": "cargo run --manifest-path rust-engine/Cargo.toml --release -- benchmark",
+    "rust:test": "cargo test --manifest-path rust-engine/Cargo.toml"
   },
   "dependencies": {
     "lucide-react": "^1.61.0",
