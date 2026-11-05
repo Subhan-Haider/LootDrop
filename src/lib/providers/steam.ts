@@ -437,6 +437,11 @@ export async function fetchSteamPromotions(): Promise<{ giveaways: GameItem[]; d
                     const endMs = new Date(g.end_date).getTime();
                     if (!isNaN(endMs) && endMs <= nowMs) return false;
                   }
+                  const rawTitle = (g.title || '').toLowerCase();
+                  const rawDesc = (g.description || '').toLowerCase();
+                  if (rawTitle.includes('dungeonloot') || rawDesc.includes('dungeonloot')) {
+                    return false;
+                  }
                   return true;
                 });
 

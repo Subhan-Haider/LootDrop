@@ -28,7 +28,7 @@ export function GameCard({ game }: GameCardProps) {
     setHasFailed(true);
   };
 
-  const timeRemaining = formatTimeRemaining(game.promotionEnd || game.promotionStart);
+  const timeRemaining = formatTimeRemaining(game.isUpcoming ? game.promotionStart : game.promotionEnd);
 
   const getActionLabel = () => {
     if (game.isGiveaway) return 'Claim';

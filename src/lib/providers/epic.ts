@@ -288,6 +288,14 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
             if (!isNaN(endMs) && endMs <= nowMs) continue;
           }
 
+          // Exclude self-promotional website ads (e.g. DungeonLoot beta announcements)
+          const rawTitle = (g.title || '').toLowerCase();
+          const rawDesc = (g.description || '').toLowerCase();
+          if (rawTitle.includes('dungeonloot') || rawDesc.includes('created dungeonloot') || rawDesc.includes('dungeonloot.com')) {
+            console.log(`[Epic Filter] Excluding promotional site ad: "${g.title}"`);
+            continue;
+          }
+
           let cleanTitle = g.title
             .replace(/\s*\(Epic Games\)\s*/gi, ' ')
             .replace(/\s*Giveaway\s*$/gi, '')
@@ -308,7 +316,19 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
 
           let storeUrl = g.open_giveaway_url || g.open_giveaway || 'https://store.epicgames.com/free-games';
           const lower = cleanTitle.toLowerCase();
-          if (lower.includes('highway driving')) {
+          let storeName: 'Epic Games Store' | 'Other' = 'Epic Games Store';
+
+          // Separate third-party keys/DLC (e.g. Alienware Arena packs) from direct official store games
+          const isThirdPartyKey =
+            g.type === 'DLC' ||
+            lower.includes('gift pack key') ||
+            lower.includes('key giveaway') ||
+            (g.instructions && g.instructions.toLowerCase().includes('alienware'));
+
+          if (isThirdPartyKey) {
+            storeName = 'Other';
+            storeUrl = g.open_giveaway_url || g.open_giveaway;
+          } else if (lower.includes('highway driving')) {
             storeUrl = 'https://store.epicgames.com/p/highway-driving-140121';
           } else if (lower.includes('dark mystery')) {
             storeUrl = 'https://store.epicgames.com/p/dark-mystery-baf914';
@@ -329,11 +349,8 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
           } else if (lower.includes('gethigh')) {
             storeUrl = 'https://store.epicgames.com/p/gethighexe-c83d1f';
           } else if (!storeUrl.startsWith('https://store.epicgames.com')) {
-            storeUrl = `https://store.epicgames.com/en-US/browse?q=${encodeURIComponent(cleanTitle)}`;
+            storeUrl = 'https://store.epicgames.com/free-games';
           }
-
-          // All items from GamerPower's epic-games-store feed are official giveaways on Epic Games Store!
-          const storeName = 'Epic Games Store';
 
           giveaways.push({
             id: `epic-gp-${g.id}`,
