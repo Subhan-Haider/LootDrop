@@ -67,6 +67,9 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
         if (!imageUrl) {
           imageUrl = parsed.keyImages[0]?.url || '';
         }
+        if (imageUrl && imageUrl.includes('cdn1.epicgames.com') && !imageUrl.includes('resize=1')) {
+          imageUrl = `${imageUrl}${imageUrl.includes('?') ? '&' : '?'}w=640&resize=1`;
+        }
       }
 
       // Store page URL

@@ -43,6 +43,11 @@ pub async fn fetch_epic_promotions(client: &reqwest::Client) -> Result<Vec<GameI
             }
         }
 
+        if image_url.contains("cdn1.epicgames.com") && !image_url.contains("resize=1") {
+            let sep = if image_url.contains('?') { "&" } else { "?" };
+            image_url = format!("{}{}w=640&resize=1", image_url, sep);
+        }
+
         let original_price = el["price"]["totalPrice"]["originalPrice"].as_f64().unwrap_or(0.0) / 100.0;
         let discount_price = el["price"]["totalPrice"]["discountPrice"].as_f64().unwrap_or(0.0) / 100.0;
 

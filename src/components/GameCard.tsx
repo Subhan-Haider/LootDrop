@@ -64,6 +64,7 @@ export function GameCard({ game }: GameCardProps) {
             src={imgSrc}
             alt={game.title}
             loading="lazy"
+            decoding="async"
             onError={handleImageError}
             className="w-full h-full object-cover"
           />

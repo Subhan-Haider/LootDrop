@@ -5,16 +5,19 @@ import { GamesDataResponse } from '@/types/game';
 
 let cachedResponse: GamesDataResponse | null = null;
 
-export function useGamesData() {
-  const [data, setData] = useState<GamesDataResponse | null>(cachedResponse);
-  const [loading, setLoading] = useState<boolean>(!cachedResponse);
+export function useGamesData(initialData?: GamesDataResponse) {
+  if (initialData && !cachedResponse) {
+    cachedResponse = initialData;
+  }
+  const [data, setData] = useState<GamesDataResponse | null>(cachedResponse || initialData || null);
+  const [loading, setLoading] = useState<boolean>(!cachedResponse && !initialData);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
   const fetchData = useCallback(async (force = false) => {
     if (force) {
       setIsRefreshing(true);
-    } else if (!cachedResponse) {
+    } else if (!cachedResponse && !initialData) {
       setLoading(true);
     }
     setError(null);
@@ -35,13 +38,13 @@ export function useGamesData() {
       setLoading(false);
       setIsRefreshing(false);
     }
-  }, []);
+  }, [initialData]);
 
   useEffect(() => {
-    if (!cachedResponse) {
+    if (!cachedResponse && !initialData) {
       fetchData();
     }
-  }, [fetchData]);
+  }, [fetchData, initialData]);
 
   const refresh = useCallback(async () => {
     await fetchData(true);
