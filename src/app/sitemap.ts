@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let host = 'lootops.me';
+  let host = 'www.lootops.me';
 
   try {
     const headerList = await headers();
@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   } catch {
     // Fallback to primary domain during static prerendering
-    host = process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//, '') || 'lootops.me';
+    host = process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//, '') || 'www.lootops.me';
   }
 
   const protocol = host.includes('localhost') ? 'http' : 'https';

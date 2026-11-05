@@ -51,3 +51,4 @@ describe('HTTP to HTTPS Redirection Proxy', () => {
     expect(res.headers.get('location')).toBeNull();
   });
 });
+

@@ -13,13 +13,13 @@ export const metadata: Metadata = {
     '100 percent free to keep',
   ],
   alternates: {
-    canonical: 'https://lootops.me/free-games',
+    canonical: '/free-games',
   },
   openGraph: {
     title: 'Free PC Games & Limited-Time Giveaways | LootOps',
     description:
       'Claim 100% free PC games, limited-time giveaways, and promotional keys from Epic Games Store, Steam, and verified platforms.',
-    url: 'https://lootops.me/free-games',
+    url: 'https://www.lootops.me/free-games',
     siteName: 'LootOps',
     type: 'website',
   },

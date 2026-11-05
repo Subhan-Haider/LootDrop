@@ -9,12 +9,12 @@ export const metadata: Metadata = {
   description:
     'Discover free PC games, limited-time giveaways, and incredible PC game deals across Epic Games Store, Steam, GOG, and authorized digital stores.',
   alternates: {
-    canonical: 'https://lootops.me',
+    canonical: '/',
   },
   openGraph: {
     title: 'LootOps - Free PC Games & Best Game Deals',
     description: 'Discover free games, limited-time giveaways, and incredible PC deals.',
-    url: 'https://lootops.me',
+    url: 'https://www.lootops.me',
     siteName: 'LootOps',
     type: 'website',
   },

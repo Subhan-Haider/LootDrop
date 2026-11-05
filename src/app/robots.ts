@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  let host = 'lootops.me';
+  let host = 'www.lootops.me';
 
   try {
     const headerList = await headers();
@@ -11,7 +11,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       host = reqHost;
     }
   } catch {
-    host = process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//, '') || 'lootops.me';
+    host = process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//, '') || 'www.lootops.me';
   }
 
   const protocol = host.includes('localhost') ? 'http' : 'https';

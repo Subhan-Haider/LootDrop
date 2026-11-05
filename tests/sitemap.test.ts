@@ -8,11 +8,11 @@ describe('Sitemap and Domain Configuration', () => {
     expect(entries).toHaveLength(5);
 
     const urls = entries.map(e => e.url);
-    expect(urls).toContain('https://lootops.me');
-    expect(urls).toContain('https://lootops.me/free-games');
-    expect(urls).toContain('https://lootops.me/deals');
-    expect(urls).toContain('https://lootops.me/about');
-    expect(urls).toContain('https://lootops.me/privacy');
+    expect(urls).toContain('https://www.lootops.me');
+    expect(urls).toContain('https://www.lootops.me/free-games');
+    expect(urls).toContain('https://www.lootops.me/deals');
+    expect(urls).toContain('https://www.lootops.me/about');
+    expect(urls).toContain('https://www.lootops.me/privacy');
 
     entries.forEach(entry => {
       expect(entry.changeFrequency).toBeDefined();
@@ -23,7 +23,7 @@ describe('Sitemap and Domain Configuration', () => {
 
   it('generates a valid robots.txt pointing to the sitemap on lootops.me', async () => {
     const robotConfig = await robots();
-    expect(robotConfig.sitemap).toBe('https://lootops.me/sitemap.xml');
+    expect(robotConfig.sitemap).toBe('https://www.lootops.me/sitemap.xml');
     expect(robotConfig.rules).toBeDefined();
   });
 });

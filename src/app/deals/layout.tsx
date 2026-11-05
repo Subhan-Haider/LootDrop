@@ -13,13 +13,13 @@ export const metadata: Metadata = {
     'cheap pc games',
   ],
   alternates: {
-    canonical: 'https://lootops.me/deals',
+    canonical: '/deals',
   },
   openGraph: {
     title: 'Top PC Game Deals & Historical Low Discounts | LootOps',
     description:
       'Browse massive PC game discounts, verified price cuts, and historical lows across Steam, Epic Games Store, and GOG.',
-    url: 'https://lootops.me/deals',
+    url: 'https://www.lootops.me/deals',
     siteName: 'LootOps',
     type: 'website',
   },
