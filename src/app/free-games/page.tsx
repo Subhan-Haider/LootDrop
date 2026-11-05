@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { GameGrid } from '@/components/GameGrid';
@@ -19,12 +19,23 @@ export default function FreeGamesPage() {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [selectedStore, setSelectedStore] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
 
-  // Extract all relevant limited-time giveaways and upcoming promotions
+  useEffect(() => {
+    setCurrentTime(Date.now());
+  }, []);
+
+  // Extract all relevant limited-time giveaways and upcoming promotions (filtering expired giveaways)
   const allFreeItems = useMemo(() => {
     if (!data?.items) return [];
-    return data.items.filter(i => i.isGiveaway || i.isUpcoming);
-  }, [data]);
+    return data.items.filter(i => {
+      if (currentTime && i.isGiveaway && i.promotionEnd) {
+        const end = new Date(i.promotionEnd).getTime();
+        if (!isNaN(end) && currentTime >= end) return false;
+      }
+      return i.isGiveaway || i.isUpcoming;
+    });
+  }, [data, currentTime]);
 
   // Tab counts
   const categoryCounts = useMemo(() => {

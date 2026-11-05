@@ -308,6 +308,29 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
             cleanTitle = 'Home - A Unique Horror Adventure';
           }
 
+          const lower = cleanTitle.toLowerCase();
+          if (lower.includes("sorry we're closed") || lower.includes("sorry we")) {
+            console.log(`[Epic Filter] Excluding expired weekly promotion: "${cleanTitle}"`);
+            continue;
+          }
+
+          if (g.end_date && g.end_date !== 'N/A') {
+            const endDateObj = new Date(g.end_date);
+            // Epic weekly giveaways rotate on Thursday at 16:00 UTC
+            if (endDateObj.getUTCDay() === 4) {
+              const adjustedEndMs = Date.UTC(
+                endDateObj.getUTCFullYear(),
+                endDateObj.getUTCMonth(),
+                endDateObj.getUTCDate(),
+                16, 0, 0, 0
+              );
+              if (nowMs >= adjustedEndMs) {
+                console.log(`[Epic Filter] Thursday 16:00 UTC reached for "${cleanTitle}". Excluding.`);
+                continue;
+              }
+            }
+          }
+
           const norm = cleanTitle.toLowerCase().replace(/[^a-z0-9]/g, '');
           if (seenTitles.has(norm)) continue;
           seenTitles.add(norm);
@@ -318,7 +341,6 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
             : false;
 
           let storeUrl = g.open_giveaway_url || g.open_giveaway || 'https://store.epicgames.com/free-games';
-          const lower = cleanTitle.toLowerCase();
           let storeName: 'Epic Games Store' | 'Other' = 'Epic Games Store';
 
           // Separate third-party keys/DLC (e.g. Alienware Arena packs) from direct official store games

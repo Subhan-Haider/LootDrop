@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -32,12 +32,26 @@ export default function HomePageClient({ initialData, children }: HomePageClient
   const { data, loading, error, isRefreshing, refresh } = useGamesData(initialData);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
+  useEffect(() => {
+    setCurrentTime(Date.now());
+  }, []);
+
+  // Helper to ensure expired promotions are never shown even from stale cache
+  const isItemActive = (item: any) => {
+    if (currentTime && item.isGiveaway && item.promotionEnd) {
+      const end = new Date(item.promotionEnd).getTime();
+      if (!isNaN(end) && currentTime >= end) return false;
+    }
+    return true;
+  };
+
   // 1. Featured Free Game (first active official store giveaway, or fallback)
   const featuredFreeGame = useMemo(() => {
     if (!data?.items) return null;
     return (
-      data.items.find(i => i.isGiveaway && i.storeName !== 'Other') ||
-      data.items.find(i => i.isGiveaway) ||
+      data.items.find(i => i.isGiveaway && isItemActive(i) && i.storeName !== 'Other') ||
+      data.items.find(i => i.isGiveaway && isItemActive(i)) ||
       null
     );
   }, [data]);
@@ -45,7 +59,7 @@ export default function HomePageClient({ initialData, children }: HomePageClient
   // 2. Free Games Right Now (prioritizing official store games first, then third-party)
   const freeGamesRightNow = useMemo(() => {
     if (!data?.items) return [];
-    const giveaways = data.items.filter(i => i.isGiveaway && i.id !== featuredFreeGame?.id);
+    const giveaways = data.items.filter(i => i.isGiveaway && isItemActive(i) && i.id !== featuredFreeGame?.id);
     return giveaways
       .sort((a, b) => {
         const aIsDirect = a.storeName !== 'Other' ? 1 : 0;

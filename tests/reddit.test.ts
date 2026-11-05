@@ -26,7 +26,7 @@ describe('Reddit Bot Unit Tests', () => {
     currency: 'USD',
     discountPercent: 100,
     promotionStart: '2026-10-31T15:00:00Z',
-    promotionEnd: '2026-11-05T16:00:00Z',
+    promotionEnd: new Date(Date.now() + 7 * 86400000).toISOString(),
     historicalLow: 0,
     historicalLowCurrency: 'USD',
     isGiveaway: true,

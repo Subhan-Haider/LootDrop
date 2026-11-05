@@ -97,30 +97,6 @@
       "score": 100
     },
     {
-      "id": "epic-4e469c7d8bbf49bcabc2c07127d3d946",
-      "title": "Sorry We're Closed",
-      "description": "Sorry We're Closed is a story-driven survival horror game about demons, angels and what happens when both sides collide. A mix of fixed-camera exploration and arcade-style shooting where Michelle must use her Third Eye to see between worlds, uncover secrets and solve puzzles.",
-      "imageUrl": "https://cdn1.epicgames.com/spt-assets/9ab7eaaeb2f041969b350955b789f0f7/sorry-were-closed-1orqh.png?w=640&resize=1",
-      "storeName": "Epic Games Store",
-      "storeUrl": "https://store.epicgames.com/p/f2dae10b3c45425ba1e91b4604262283",
-      "gameType": "giveaway",
-      "originalPrice": 24.99,
-      "currentPrice": 0.0,
-      "currency": "USD",
-      "discountPercent": 100,
-      "promotionStart": "2026-10-29T15:00:00.000Z",
-      "promotionEnd": "2026-11-05T16:00:00.000Z",
-      "historicalLow": 0.0,
-      "historicalLowCurrency": "USD",
-      "isGiveaway": true,
-      "isFreeToPlay": false,
-      "isUpcoming": false,
-      "isEndingSoon": false,
-      "lastUpdated": "2026-11-05T02:15:45.015179100+00:00",
-      "source": "epic",
-      "score": 100
-    },
-    {
       "id": "gp-3831",
       "title": "Hunting Simulator 3 - Classic American Hunter Pack",
       "description": "Score Hunting Simulator 3 - Classic American Hunter Pack (DLC) for free on Steam! Please note the base game is required to enjoy this content DLC.",
@@ -651,7 +627,7 @@
     {
       "id": "gp-3843",
       "title": "Letter Quest: Grimm's Journey Remastered",
-      "description": "Grab free Steam keys for Letter Quest: Grimm's Journey Remastered via Fanatical! Letter Quest: Grimm's Journey Remastered is a 2d turn-based RPG with clever wordplay. Don\u00b4t miss it!",
+      "description": "Grab free Steam keys for Letter Quest: Grimm's Journey Remastered via Fanatical! Letter Quest: Grimm's Journey Remastered is a 2d turn-based RPG with clever wordplay. Don´t miss it!",
       "imageUrl": "https://www.gamerpower.com/offers/1b/6aeb27dbc0e38.jpg",
       "storeName": "Other",
       "storeUrl": "https://www.gamerpower.com/open/letter-quest-grimm-s-journey-remastered-steam-key-giveaway",
@@ -2061,5 +2037,13 @@
   ],
   "total": 88,
   "lastUpdated": "2026-11-05T02:15:48.256160800+00:00",
-  "cached": true
+  "cached": true,
+  "stats": {
+    "totalFreeToKeep": 31,
+    "totalUpcoming": 2,
+    "totalFreeToPlay": 0,
+    "totalDeals": 56,
+    "totalEndingSoon": 0,
+    "maxDiscount": 100
+  }
 }

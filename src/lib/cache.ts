@@ -110,6 +110,7 @@ export async function getAggregatedGamesData(forceRefresh = false): Promise<Game
       Math.round((FREE_GAMES_CACHE_TTL_MS - (now - cache.timestamp)) / 1000)
     );
     const revalidated = recheckCachedExpirations(cache.data);
+    cache.data = revalidated;
     return {
       ...revalidated,
       expiresInSeconds: remainingSeconds,
