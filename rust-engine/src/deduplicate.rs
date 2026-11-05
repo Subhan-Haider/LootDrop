@@ -152,7 +152,15 @@ pub fn deduplicate_games(items: Vec<GameItem>) -> Vec<GameItem> {
     }
 
     let mut result: Vec<GameItem> = map.into_values().collect();
-    result.sort_by(|a, b| b.score.cmp(&a.score));
+    // Sort official store free games (Steam & Epic) together in one place at the top, then by score descending
+    result.sort_by(|a, b| {
+        let a_is_official = if a.is_giveaway && (a.store_name == "Steam" || a.store_name == "Epic Games Store") { 1 } else { 0 };
+        let b_is_official = if b.is_giveaway && (b.store_name == "Steam" || b.store_name == "Epic Games Store") { 1 } else { 0 };
+        if a_is_official != b_is_official {
+            return b_is_official.cmp(&a_is_official);
+        }
+        b.score.cmp(&a.score)
+    });
     result
 }
 

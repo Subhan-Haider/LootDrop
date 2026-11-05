@@ -92,6 +92,22 @@ async fn get_free_games(State(state): State<AppState>) -> Json<GamesDataResponse
     })
 }
 
+async fn get_official_games(State(state): State<AppState>) -> Json<GamesDataResponse> {
+    let all = state.games.read().await;
+    let items: Vec<GameItem> = all
+        .iter()
+        .filter(|g| (g.is_giveaway || g.is_free_to_play || g.is_upcoming) && (g.store_name == "Steam" || g.store_name == "Epic Games Store"))
+        .cloned()
+        .collect();
+    let updated = state.last_updated.read().await.clone();
+    Json(GamesDataResponse {
+        total: items.len(),
+        items,
+        last_updated: updated,
+        cached: true,
+    })
+}
+
 async fn get_deals(State(state): State<AppState>) -> Json<GamesDataResponse> {
     let all = state.games.read().await;
     let items: Vec<GameItem> = all
@@ -256,6 +272,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .route("/health", get(health_check))
                 .route("/api/games", get(get_all_games))
                 .route("/api/free-games", get(get_free_games))
+                .route("/api/official-games", get(get_official_games))
                 .route("/api/deals", get(get_deals))
                 .route("/api/refresh", post(trigger_refresh))
                 .layer(cors)
