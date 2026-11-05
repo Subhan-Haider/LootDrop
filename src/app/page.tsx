@@ -1,6 +1,7 @@
 import HomePageClient from '@/components/HomePageClient';
 import { BrowserExtensionsSection } from '@/components/BrowserExtensions';
 import { getStaticInitialData } from '@/lib/static-deals';
+import { optimizeImageUrl } from '@/lib/cdn';
 
 export default function HomePage() {
   const initialData = getStaticInitialData();
@@ -9,13 +10,15 @@ export default function HomePage() {
     initialData?.items.find(i => i.isGiveaway) ||
     null;
 
+  const preloadImage = featured?.imageUrl ? optimizeImageUrl(featured.imageUrl, 640) : null;
+
   return (
     <>
-      {featured?.imageUrl && (
+      {preloadImage && (
         <link
           rel="preload"
           as="image"
-          href={featured.imageUrl}
+          href={preloadImage}
           fetchPriority="high"
         />
       )}

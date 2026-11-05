@@ -11,6 +11,7 @@ import { LoadingSkeleton, HomePageSkeleton } from '@/components/LoadingSkeleton'
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { EmptyState } from '@/components/EmptyState';
 import { BrowserExtensionsSection } from '@/components/BrowserExtensions';
+import { optimizeImageUrl } from '@/lib/cdn';
 import { useGamesData } from '@/lib/hooks/useGamesData';
 import { GamesDataResponse } from '@/types/game';
 import {
@@ -196,7 +197,7 @@ export default function HomePageClient({ initialData, children }: HomePageClient
               <div className="rounded-lg bg-white border border-[#E5EAE5] p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                 <div className="aspect-[16/9] w-full rounded-md overflow-hidden bg-[#F1F5F1]">
                   <img
-                    src={featuredFreeGame.imageUrl}
+                    src={optimizeImageUrl(featuredFreeGame.imageUrl, 640)}
                     alt={featuredFreeGame.title}
                     fetchPriority="high"
                     decoding="async"
