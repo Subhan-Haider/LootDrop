@@ -58,16 +58,13 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className="h-full antialiased">
       <head>
-        {/* Preconnect to critical image & API CDNs */}
+        {/* Critical Preconnects (Strictly <= 4 origins to comply with Lighthouse audit) */}
         <link rel="preconnect" href="https://cdn1.epicgames.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://cdn1.epicgames.com" />
-        <link rel="preconnect" href="https://shared.akamai.steamstatic.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://shared.akamai.steamstatic.com" />
         <link rel="preconnect" href="https://www.gamerpower.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://www.gamerpower.com" />
-        <link rel="preconnect" href="https://images.gog-statics.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://shared.akamai.steamstatic.com" />
         <link rel="dns-prefetch" href="https://images.gog-statics.com" />
-        <link rel="preconnect" href="https://sttc.gamersgate.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://sttc.gamersgate.com" />
 
         <script
