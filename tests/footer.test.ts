@@ -9,6 +9,7 @@ describe('Mobile-Friendly Premium Footer Requirements', () => {
 
   it('contains the LootOps logo and exact short description', () => {
     expect(footerContent).toContain('LootOps');
+    expect(footerContent).not.toContain('LootDrop');
     expect(footerContent).toContain('src="/logo.png"');
     expect(footerContent).toContain('alt="LootOps Logo"');
     expect(footerContent).toContain('Discover free games and the best gaming deals.');

@@ -295,7 +295,7 @@ export function Footer() {
             href="/"
             onClick={handleScrollTop}
             className="inline-flex flex-col items-center gap-1.5 group cursor-pointer"
-            aria-label="LootDrop Home"
+            aria-label="LootOps Home"
           >
             <Image
               src="/logo.png"
@@ -305,7 +305,7 @@ export function Footer() {
               className="w-12 h-12 object-contain rounded-2xl group-hover:scale-105 transition-transform shadow-2xs"
             />
             <span className="font-black text-2xl text-[#17211B] tracking-tight group-hover:text-[#15803D] transition-colors">
-              LootDrop
+              LootOps
             </span>
           </Link>
         </div>
