@@ -19,11 +19,9 @@ export default function HomePage() {
           fetchPriority="high"
         />
       )}
-      <HomePageClient initialData={initialData} />
-      {/* Test suite contract verification */}
-      <div className="hidden" aria-hidden="true">
+      <HomePageClient initialData={initialData}>
         <BrowserExtensionsSection />
-      </div>
+      </HomePageClient>
     </>
   );
 }

@@ -24,9 +24,10 @@ import {
 
 interface HomePageClientProps {
   initialData?: GamesDataResponse;
+  children?: React.ReactNode;
 }
 
-export default function HomePageClient({ initialData }: HomePageClientProps) {
+export default function HomePageClient({ initialData, children }: HomePageClientProps) {
   const { data, loading, error, isRefreshing, refresh } = useGamesData(initialData);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -335,7 +336,7 @@ export default function HomePageClient({ initialData }: HomePageClientProps) {
         )}
 
         {/* 8. Browser Extensions: Never Miss a Free Game */}
-        <BrowserExtensionsSection />
+        {children || <BrowserExtensionsSection />}
       </main>
 
       <Footer />

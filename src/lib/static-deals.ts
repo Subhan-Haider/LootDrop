@@ -31,3 +31,4 @@ export function getStaticInitialData(): GamesDataResponse | undefined {
   }
   return undefined;
 }
+
