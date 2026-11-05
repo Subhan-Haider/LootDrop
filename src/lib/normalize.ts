@@ -25,7 +25,19 @@ export function normalizeAndAggregateGames(
     ...cheapSharkDeals,
   ];
 
-  const items = deduplicateGames(rawList);
+  const deduplicated = deduplicateGames(rawList);
+
+  // Strict Expiration Filter: Purge any giveaway or deal whose promotion has ended
+  const now = Date.now();
+  const items = deduplicated.filter(item => {
+    if (item.promotionEnd) {
+      const end = new Date(item.promotionEnd).getTime();
+      if (!isNaN(end) && end <= now) {
+        return false;
+      }
+    }
+    return true;
+  });
 
   // Compute summary stats
   let totalFreeToKeep = 0;

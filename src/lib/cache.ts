@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { GamesDataResponse, GameItem } from '@/types/game';
 import { fetchEpicPromotions, getVerifiedEpicFreeToPlay } from './providers/epic';
 import { fetchSteamPromotions, getVerifiedSteamFreeToPlay } from './providers/steam';
@@ -13,6 +15,19 @@ interface CacheStorage {
 
 // 5 minutes max cache as required by specification
 const FREE_GAMES_CACHE_TTL_MS = 5 * 60 * 1000;
+
+function persistCachedDealsToDisk(response: GamesDataResponse): void {
+  try {
+    const filePath = path.join(process.cwd(), 'data', 'cached_deals.json');
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(filePath, JSON.stringify(response, null, 2), 'utf-8');
+  } catch (err) {
+    // Non-fatal in environments where disk write is restricted
+  }
+}
 
 const globalForCache = global as unknown as { __LootOpsCache?: CacheStorage };
 const cache: CacheStorage = globalForCache.__LootOpsCache || { data: null, timestamp: 0 };
@@ -110,6 +125,9 @@ export async function getAggregatedGamesData(forceRefresh = false): Promise<Game
       Math.round((FREE_GAMES_CACHE_TTL_MS - (now - cache.timestamp)) / 1000)
     );
     const revalidated = recheckCachedExpirations(cache.data);
+    if (revalidated.items.length !== cache.data.items.length) {
+      persistCachedDealsToDisk(revalidated);
+    }
     cache.data = revalidated;
     return {
       ...revalidated,
@@ -160,9 +178,10 @@ export async function getAggregatedGamesData(forceRefresh = false): Promise<Game
     };
   }
 
-  // Update in-memory cache
+  // Update in-memory cache and persist to disk
   cache.data = response;
   cache.timestamp = now;
+  persistCachedDealsToDisk(response);
 
   // Notify Discord for any newly detected official free games (Steam & Epic)
   notifyOfficialFreeGames(response.items).catch(err => {
