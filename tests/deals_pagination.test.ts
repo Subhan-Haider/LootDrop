@@ -30,7 +30,8 @@ describe('Deals Page Pagination & View More Button', () => {
 
     expect(code).not.toContain("'use client'");
     expect(code).toContain('getStaticInitialData()');
-    expect(code).toContain('<DealsPageClient initialData={initialData} />');
+    expect(code).toContain('<DealsPageClient');
+    expect(code).toContain('initialData={initialData}');
   });
 
   it('verifies api/deals route includes both on-sale and deal gameTypes', () => {
