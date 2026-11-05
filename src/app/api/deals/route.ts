@@ -11,7 +11,9 @@ export async function GET(request: Request) {
     const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!, 10) : 100;
 
     const data = await getAggregatedGamesData();
-    let items = data.items.filter(i => i.gameType === 'on-sale');
+    let items = data.items.filter(
+      i => i.gameType === 'on-sale' || i.gameType === 'deal' || (!i.isGiveaway && !i.isFreeToPlay && !i.isUpcoming)
+    );
 
     if (store && store !== 'all') {
       items = items.filter(i => i.storeName.toLowerCase() === store.toLowerCase());
