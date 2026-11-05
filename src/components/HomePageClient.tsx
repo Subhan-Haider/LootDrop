@@ -336,7 +336,7 @@ export default function HomePageClient({ initialData, children }: HomePageClient
           </section>
         )}
 
-                {/* Informational SEO Guide: Free Steam Games & Verified Deals */}
+        {/* Informational SEO Guide: Free Steam Games & Verified Deals */}
         {!searchQuery.trim() && !loading && (
           <section className="bg-white rounded-2xl border border-[#E5EAE5] p-6 sm:p-8 space-y-4 shadow-2xs">
             <div className="space-y-2">
@@ -344,10 +344,10 @@ export default function HomePageClient({ initialData, children }: HomePageClient
                 Claim Free Steam Games, Epic Freebies & Historical Low Deals
               </h2>
               <p className="text-sm sm:text-base text-[#68736B] leading-relaxed">
-                Welcome to LootOps, your real-time tracker for limited-time free PC games and deep discounts. 
-                Digital storefronts like Steam, Epic Games Store, and GOG regularly launch 100% off promotional giveaways that let you keep full PC games forever in your personal game library. 
-                Our automated verification engine scans authorized official stores 24/7 to spotlight active free Steam games, weekly Epic giveaways, and verified price cuts. 
-                Zero unauthorized key resellers, zero malware risk—only direct, legitimate storefront links to elevate your gaming experience without spending a dime.
+                Welcome to LootOps, your real-time tracker for limited-time free PC games and deep discounts.
+                Digital storefronts like Steam, Epic Games Store, and GOG regularly launch 100% off promotional giveaways that let you keep full PC games forever in your personal game library.
+                Our automated verification engine scans authorized official stores 24/7 to spotlight active free Steam games, weekly Epic giveaways, and verified price cuts.
+                Zero unauthorized key resellers, zero malware risk-only direct, legitimate storefront links to elevate your gaming experience without spending a dime.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
