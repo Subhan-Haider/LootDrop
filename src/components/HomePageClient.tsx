@@ -112,7 +112,7 @@ export default function HomePageClient({ initialData, children }: HomePageClient
               Your Next Game Might Be Free.
             </h1>
             <p className="text-sm sm:text-base text-[#68736B] max-w-xl mx-auto">
-              Discover free games, limited-time giveaways, and incredible PC deals across Epic Games Store, Steam, and verified platforms.
+              Discover 100% free PC games, limited-time Steam giveaways, Epic Games Store freebies, and verified PC deals across authorized digital storefronts.
             </p>
           </div>
 
@@ -333,6 +333,37 @@ export default function HomePageClient({ initialData, children }: HomePageClient
               </Link>
             </div>
             <GameGrid games={endingSoonGames} />
+          </section>
+        )}
+
+                {/* Informational SEO Guide: Free Steam Games & Verified Deals */}
+        {!searchQuery.trim() && !loading && (
+          <section className="bg-white rounded-2xl border border-[#E5EAE5] p-6 sm:p-8 space-y-4 shadow-2xs">
+            <div className="space-y-2">
+              <h2 className="text-xl sm:text-2xl font-black text-[#17211B] tracking-tight">
+                Claim Free Steam Games, Epic Freebies & Historical Low Deals
+              </h2>
+              <p className="text-sm sm:text-base text-[#68736B] leading-relaxed">
+                Welcome to LootOps, your real-time tracker for limited-time free PC games and deep discounts. 
+                Digital storefronts like Steam, Epic Games Store, and GOG regularly launch 100% off promotional giveaways that let you keep full PC games forever in your personal game library. 
+                Our automated verification engine scans authorized official stores 24/7 to spotlight active free Steam games, weekly Epic giveaways, and verified price cuts. 
+                Zero unauthorized key resellers, zero malware risk—only direct, legitimate storefront links to elevate your gaming experience without spending a dime.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+              <div className="p-4 rounded-xl bg-[#F8FAF8] border border-[#E5EAE5]/60 space-y-1">
+                <h3 className="font-bold text-sm text-[#17211B]">100% Free to Keep</h3>
+                <p className="text-xs text-[#68736B]">Claim promotional free Steam game drops and Epic giveaways to permanently own them in your library.</p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F8FAF8] border border-[#E5EAE5]/60 space-y-1">
+                <h3 className="font-bold text-sm text-[#17211B]">Verified Official Stores</h3>
+                <p className="text-xs text-[#68736B]">Direct links to Steam, Epic Games Store, GOG, and authorized publishers. Zero grey-market key resellers.</p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F8FAF8] border border-[#E5EAE5]/60 space-y-1">
+                <h3 className="font-bold text-sm text-[#17211B]">Instant Expiry Alerts</h3>
+                <p className="text-xs text-[#68736B]">Ending soon countdowns ensure you claim limited-time PC game deals before they expire back to full price.</p>
+              </div>
+            </div>
           </section>
         )}
 
