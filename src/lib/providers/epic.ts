@@ -307,17 +307,33 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
             : false;
 
           let storeUrl = g.open_giveaway_url || g.open_giveaway || 'https://store.epicgames.com/free-games';
-          if (cleanTitle.toLowerCase().includes('mafia hotel')) {
+          const lower = cleanTitle.toLowerCase();
+          if (lower.includes('highway driving')) {
+            storeUrl = 'https://store.epicgames.com/p/highway-driving-140121';
+          } else if (lower.includes('dark mystery')) {
+            storeUrl = 'https://store.epicgames.com/p/dark-mystery-baf914';
+          } else if (lower.includes('horse racing')) {
+            storeUrl = 'https://store.epicgames.com/p/horse-racing-51bca4';
+          } else if (lower.includes('epic world')) {
+            storeUrl = 'https://store.epicgames.com/p/epic-world-hunt-for-quest-4500b1';
+          } else if (lower.includes('gladiator')) {
+            storeUrl = 'https://store.epicgames.com/p/gladiator-blades-of-fury-4d4eb4';
+          } else if (lower.includes('quiztopia')) {
+            storeUrl = 'https://store.epicgames.com/p/quiztopia-the-ultimate-trivia-6d42e0';
+          } else if (lower.includes('sorry we') || lower.includes("sorry we're closed")) {
+            storeUrl = 'https://store.epicgames.com/p/sorry-were-closed-16a75f';
+          } else if (lower.includes('mafia hotel')) {
             storeUrl = 'https://store.epicgames.com/p/mafia-hotel-eaea4c';
-          } else if (cleanTitle.toLowerCase().includes('terraspace')) {
+          } else if (lower.includes('terraspace')) {
             storeUrl = 'https://store.epicgames.com/p/dimond-hunt-03a766';
-          } else if (cleanTitle.toLowerCase().includes('gethigh')) {
+          } else if (lower.includes('gethigh')) {
             storeUrl = 'https://store.epicgames.com/p/gethighexe-c83d1f';
+          } else if (!storeUrl.startsWith('https://store.epicgames.com')) {
+            storeUrl = `https://store.epicgames.com/en-US/browse?q=${encodeURIComponent(cleanTitle)}`;
           }
 
-          // Direct official store giveaway vs. third-party claim (Alienware, LootOps, key giveaways)
-          const isDirectStore = storeUrl.startsWith('https://store.epicgames.com');
-          const storeName = isDirectStore ? 'Epic Games Store' : 'Other';
+          // All items from GamerPower's epic-games-store feed are official giveaways on Epic Games Store!
+          const storeName = 'Epic Games Store';
 
           giveaways.push({
             id: `epic-gp-${g.id}`,
@@ -341,7 +357,7 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
             isEndingSoon,
             lastUpdated: nowIso,
             source: 'epic',
-            score: isDirectStore ? 100 : 80,
+            score: 100,
           });
         }
       }
