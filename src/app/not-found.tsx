@@ -3,13 +3,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { NotFoundActions } from '@/components/NotFoundActions';
-import {
+import { 
+  Home,
   Gift,
-  Tag,
-  Puzzle,
-  ShieldCheck,
-  ArrowUpRight,
   Gamepad2,
   AlertTriangle
 } from 'lucide-react';
@@ -24,49 +20,14 @@ export const metadata: Metadata = {
   },
 };
 
-const POPULAR_DESTINATIONS = [
-  {
-    title: '100% Free Games',
-    description: 'Claim limited-time free-to-keep games on Epic Games Store, Steam, and verified platforms.',
-    href: '/free-games',
-    icon: Gift,
-    badge: 'Updated Daily',
-    badgeColor: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
-  },
-  {
-    title: 'Top PC Game Deals',
-    description: 'Browse massive discounts, historical lows, and price cuts across authorized digital storefronts.',
-    href: '/deals',
-    icon: Tag,
-    badge: 'Verified Deals',
-    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  },
-  {
-    title: 'Browser Extensions',
-    description: 'Get instant desktop notifications as soon as new free games drop on Epic and Steam.',
-    href: '/#extensions',
-    icon: Puzzle,
-    badge: 'Chrome, Firefox, Edge',
-    badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
-  },
-  {
-    title: 'About LootOps',
-    description: 'Learn why our community trusts LootOps: zero unauthorized key resellers, 100% legitimate links.',
-    href: '/about',
-    icon: ShieldCheck,
-    badge: '100% Legit',
-    badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
-  },
-];
-
 export default function NotFound() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAF8] text-[#17211B]">
       <Header />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 flex flex-col items-center justify-center space-y-12">
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 flex flex-col items-center justify-center text-center space-y-8">
         {/* Visual Hero / Radar Graphic */}
-        <section className="text-center space-y-6 max-w-3xl mx-auto">
+        <section className="text-center space-y-6 max-w-xl mx-auto">
           {/* Gaming Radar HUD Badge */}
           <div className="relative inline-flex items-center justify-center">
             {/* Glow Aura */}
@@ -103,63 +64,29 @@ export default function NotFound() {
             </h1>
 
             <p className="text-sm sm:text-base md:text-lg text-[#68736B] max-w-xl mx-auto leading-relaxed">
-              The page or giveaway you were hunting down has expired, respawned elsewhere, or never existed in this realm. Don&apos;t worry - there is plenty of fresh loot waiting for you.
+              The page or giveaway you were hunting down has expired, respawned elsewhere, or never existed in this realm. Don&apos;t worry &mdash; there is plenty of fresh loot waiting for you.
             </p>
           </div>
         </section>
 
-        {/* Search, Action Buttons & Easter Egg Roll */}
-        <NotFoundActions />
+        {/* Clean Action Navigation */}
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <Link
+            href="/"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-bold text-sm transition-all shadow-sm active:scale-95"
+          >
+            <Home className="w-4 h-4" />
+            <span>Return to Home Base</span>
+          </Link>
 
-        {/* Popular Loot Zones Section */}
-        <section className="w-full pt-6 space-y-6">
-          <div className="text-center space-y-1">
-            <h2 className="text-base sm:text-lg font-bold text-[#17211B]">
-              Popular Loot Zones
-            </h2>
-            <p className="text-xs sm:text-sm text-[#68736B]">
-              Jump straight into our active trackers and verified deals
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {POPULAR_DESTINATIONS.map((dest) => {
-              const Icon = dest.icon;
-              return (
-                <Link
-                  key={dest.title}
-                  href={dest.href}
-                  className="group rounded-2xl bg-white border border-[#E5EAE5] hover:border-[#86EFAC] p-5 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4 hover:-translate-y-0.5 active:scale-98"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-xl bg-[#DCFCE7] text-[#15803D] group-hover:scale-110 transition-transform duration-200 flex items-center justify-center">
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${dest.badgeColor}`}>
-                        {dest.badge}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <h3 className="font-bold text-sm text-[#17211B] group-hover:text-[#15803D] transition-colors flex items-center gap-1">
-                        <span>{dest.title}</span>
-                      </h3>
-                      <p className="text-xs text-[#68736B] leading-relaxed">
-                        {dest.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-[#F1F5F1] flex items-center justify-between text-xs font-bold text-[#15803D]">
-                    <span>Enter Zone</span>
-                    <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+          <Link
+            href="/free-games"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white border border-[#E5EAE5] hover:bg-[#F8FAF8] text-[#17211B] font-bold text-sm transition-all shadow-2xs active:scale-95"
+          >
+            <Gift className="w-4 h-4 text-[#15803D]" />
+            <span>Claim Free Games</span>
+          </Link>
+        </div>
       </main>
 
       <Footer />
