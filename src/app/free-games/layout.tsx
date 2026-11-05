@@ -28,3 +28,4 @@ export const metadata: Metadata = {
 export default function FreeGamesLayout({ children }: { children: React.ReactNode }) {
   return children;
 }
+
