@@ -86,6 +86,16 @@ describe('Permanent Expiration Guard Tests', () => {
     expect(hookCode).toContain('5 * 60 * 1000');
   });
 
+  it('verifies client useGamesData automatically refreshes when user arrives or returns to tab', () => {
+    const root = path.resolve(__dirname, '..');
+    const hookCode = fs.readFileSync(path.join(root, 'src/lib/hooks/useGamesData.ts'), 'utf-8');
+
+    expect(hookCode).toContain('fetchData(false, true);');
+    expect(hookCode).toContain("window.addEventListener('visibilitychange'");
+    expect(hookCode).toContain("window.addEventListener('focus'");
+    expect(hookCode).toContain('3 * 60 * 1000');
+  });
+
   it('verifies Thursday 16:00 UTC weekly giveaway expiration rule in Epic provider', () => {
     const root = path.resolve(__dirname, '..');
     const epicCode = fs.readFileSync(path.join(root, 'src/lib/providers/epic.ts'), 'utf-8');

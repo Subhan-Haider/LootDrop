@@ -53,8 +53,8 @@ export function useGamesData(initialData?: GamesDataResponse) {
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
-  const fetchData = useCallback(async (force = false) => {
-    if (force) {
+  const fetchData = useCallback(async (force = false, isBackground = false) => {
+    if (force || isBackground) {
       setIsRefreshing(true);
     } else if (!cachedResponse && !initialData) {
       setLoading(true);
@@ -79,18 +79,52 @@ export function useGamesData(initialData?: GamesDataResponse) {
       setData(cleaned);
     } catch (err) {
       console.error('Error fetching games data:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch deals');
+      // Only set error on manual or initial load, keep background revalidations seamless
+      if (!isBackground) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch deals');
+      }
     } finally {
       setLoading(false);
       setIsRefreshing(false);
     }
   }, [initialData]);
 
+  // Automatic refresh when user arrives on page, returns to tab, or stays on page
   useEffect(() => {
-    if (!cachedResponse && !initialData) {
-      fetchData();
-    }
-  }, [fetchData, initialData]);
+    let lastFetched = Date.now();
+
+    // 1. Auto-refresh immediately when user arrives / mounts
+    fetchData(false, true);
+
+    // 2. Auto-refresh when user returns to the tab or focuses window
+    const handleFocusOrVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        const elapsed = Date.now() - lastFetched;
+        // Revalidate if more than 60 seconds have passed
+        if (elapsed > 60 * 1000) {
+          lastFetched = Date.now();
+          fetchData(false, true);
+        }
+      }
+    };
+
+    window.addEventListener('visibilitychange', handleFocusOrVisibility);
+    window.addEventListener('focus', handleFocusOrVisibility);
+
+    // 3. Periodic background auto-refresh every 3 minutes while browsing
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        lastFetched = Date.now();
+        fetchData(false, true);
+      }
+    }, 3 * 60 * 1000);
+
+    return () => {
+      window.removeEventListener('visibilitychange', handleFocusOrVisibility);
+      window.removeEventListener('focus', handleFocusOrVisibility);
+      clearInterval(interval);
+    };
+  }, [fetchData]);
 
   const refresh = useCallback(async () => {
     await fetchData(true);
