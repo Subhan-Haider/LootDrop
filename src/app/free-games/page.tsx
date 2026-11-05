@@ -104,7 +104,22 @@ export default function FreeGamesPage() {
 
   // Segmented lists for sectioned layout
   const directFreeToKeepList = useMemo(() => {
-    return filteredGames.filter(g => g.isGiveaway && g.storeName !== 'Other');
+    return filteredGames
+      .filter(g => g.isGiveaway && g.storeName !== 'Other')
+      .sort((a, b) => {
+        const aDirect = (a.storeName === 'Epic Games Store' || a.storeName === 'Steam' || a.storeName === 'GOG') && !a.id.includes('-gp-') ? 2 : 1;
+        const bDirect = (b.storeName === 'Epic Games Store' || b.storeName === 'Steam' || b.storeName === 'GOG') && !b.id.includes('-gp-') ? 2 : 1;
+        if (aDirect !== bDirect) return bDirect - aDirect;
+
+        const priceDiff = (b.originalPrice || 0) - (a.originalPrice || 0);
+        if (Math.abs(priceDiff) > 0.01) return priceDiff;
+
+        const startA = a.promotionStart ? new Date(a.promotionStart).getTime() : 0;
+        const startB = b.promotionStart ? new Date(b.promotionStart).getTime() : 0;
+        if (startA !== startB) return startB - startA;
+
+        return (b.score ?? 0) - (a.score ?? 0);
+      });
   }, [filteredGames]);
 
   const otherClaimsList = useMemo(() => {

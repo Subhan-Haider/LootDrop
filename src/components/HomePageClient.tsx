@@ -46,25 +46,48 @@ export default function HomePageClient({ initialData, children }: HomePageClient
     return true;
   };
 
-  // 1. Featured Free Game (first active official store giveaway, or fallback)
+  // 1. Featured Free Game (prioritize direct official weekly giveaways like Epic/Steam, highest value/score)
   const featuredFreeGame = useMemo(() => {
     if (!data?.items) return null;
-    return (
-      data.items.find(i => i.isGiveaway && isItemActive(i) && i.storeName !== 'Other') ||
-      data.items.find(i => i.isGiveaway && isItemActive(i)) ||
-      null
-    );
+    const activeGiveaways = data.items.filter(i => i.isGiveaway && isItemActive(i));
+    if (activeGiveaways.length === 0) return null;
+
+    return [...activeGiveaways].sort((a, b) => {
+      // Direct official store giveaways (Epic weekly, Steam direct) take top priority over third-party feeds
+      const aDirect = (a.storeName === 'Epic Games Store' || a.storeName === 'Steam' || a.storeName === 'GOG') && !a.id.includes('-gp-') ? 2 : (a.storeName !== 'Other' ? 1 : 0);
+      const bDirect = (b.storeName === 'Epic Games Store' || b.storeName === 'Steam' || b.storeName === 'GOG') && !b.id.includes('-gp-') ? 2 : (b.storeName !== 'Other' ? 1 : 0);
+      if (aDirect !== bDirect) return bDirect - aDirect;
+
+      // Highest retail price first (e.g. .99 game before  / DLC packs)
+      const priceDiff = (b.originalPrice || 0) - (a.originalPrice || 0);
+      if (Math.abs(priceDiff) > 0.01) return priceDiff;
+
+      // Newest promotion start time
+      const startA = a.promotionStart ? new Date(a.promotionStart).getTime() : 0;
+      const startB = b.promotionStart ? new Date(b.promotionStart).getTime() : 0;
+      if (startA !== startB) return startB - startA;
+
+      return (b.score ?? 0) - (a.score ?? 0);
+    })[0] || null;
   }, [data]);
 
-  // 2. Free Games Right Now (prioritizing official store games first, then third-party)
+  // 2. Free Games Right Now (prioritizing direct official weekly giveaways first, then other verified stores)
   const freeGamesRightNow = useMemo(() => {
     if (!data?.items) return [];
     const giveaways = data.items.filter(i => i.isGiveaway && isItemActive(i) && i.id !== featuredFreeGame?.id);
     return giveaways
       .sort((a, b) => {
-        const aIsDirect = a.storeName !== 'Other' ? 1 : 0;
-        const bIsDirect = b.storeName !== 'Other' ? 1 : 0;
-        if (aIsDirect !== bIsDirect) return bIsDirect - aIsDirect;
+        const aDirect = (a.storeName === 'Epic Games Store' || a.storeName === 'Steam' || a.storeName === 'GOG') && !a.id.includes('-gp-') ? 2 : (a.storeName !== 'Other' ? 1 : 0);
+        const bDirect = (b.storeName === 'Epic Games Store' || b.storeName === 'Steam' || b.storeName === 'GOG') && !b.id.includes('-gp-') ? 2 : (b.storeName !== 'Other' ? 1 : 0);
+        if (aDirect !== bDirect) return bDirect - aDirect;
+
+        const priceDiff = (b.originalPrice || 0) - (a.originalPrice || 0);
+        if (Math.abs(priceDiff) > 0.01) return priceDiff;
+
+        const startA = a.promotionStart ? new Date(a.promotionStart).getTime() : 0;
+        const startB = b.promotionStart ? new Date(b.promotionStart).getTime() : 0;
+        if (startA !== startB) return startB - startA;
+
         return (b.score ?? 0) - (a.score ?? 0);
       })
       .slice(0, 4);

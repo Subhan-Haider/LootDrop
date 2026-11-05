@@ -22,10 +22,21 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   const initialData = getStaticInitialData();
-  const featured =
-    initialData?.items.find(i => i.isGiveaway && i.storeName !== 'Other') ||
-    initialData?.items.find(i => i.isGiveaway) ||
-    null;
+  const activeGiveaways = (initialData?.items || []).filter(i => i.isGiveaway);
+  const featured = [...activeGiveaways].sort((a, b) => {
+    const aDirect = (a.storeName === 'Epic Games Store' || a.storeName === 'Steam' || a.storeName === 'GOG') && !a.id.includes('-gp-') ? 2 : (a.storeName !== 'Other' ? 1 : 0);
+    const bDirect = (b.storeName === 'Epic Games Store' || b.storeName === 'Steam' || b.storeName === 'GOG') && !b.id.includes('-gp-') ? 2 : (b.storeName !== 'Other' ? 1 : 0);
+    if (aDirect !== bDirect) return bDirect - aDirect;
+
+    const priceDiff = (b.originalPrice || 0) - (a.originalPrice || 0);
+    if (Math.abs(priceDiff) > 0.01) return priceDiff;
+
+    const startA = a.promotionStart ? new Date(a.promotionStart).getTime() : 0;
+    const startB = b.promotionStart ? new Date(b.promotionStart).getTime() : 0;
+    if (startA !== startB) return startB - startA;
+
+    return (b.score ?? 0) - (a.score ?? 0);
+  })[0] || null;
 
   const preloadImage = featured?.imageUrl ? optimizeImageUrl(featured.imageUrl, 640) : null;
 
