@@ -7,6 +7,16 @@ import { Shield, Lock, EyeOff } from 'lucide-react';
 export const metadata: Metadata = {
   title: 'Privacy Policy | LootOps',
   description: 'Privacy Policy for LootOps - learn how we respect your privacy with zero tracking cookies and transparent deal linking.',
+  alternates: {
+    canonical: 'https://lootops.me/privacy',
+  },
+  openGraph: {
+    title: 'Privacy Policy | LootOps',
+    description: 'Privacy Policy for LootOps - transparent, cookie-free gaming deals.',
+    url: 'https://lootops.me/privacy',
+    siteName: 'LootOps',
+    type: 'website',
+  },
 };
 
 export default function PrivacyPage() {

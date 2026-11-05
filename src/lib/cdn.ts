@@ -28,3 +28,4 @@ export function optimizeImageUrl(url: string, width = 384): string {
 
   return trimmed;
 }
+

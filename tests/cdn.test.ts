@@ -26,3 +26,4 @@ describe('CDN Image Delivery Optimization', () => {
     expect(optimizeImageUrl(wsrv, 384)).toBe(wsrv);
   });
 });
+
