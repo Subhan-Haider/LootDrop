@@ -7,7 +7,7 @@ import { Footer } from '@/components/Footer';
 import { GameCard } from '@/components/GameCard';
 import { GameGrid } from '@/components/GameGrid';
 import { SearchBar } from '@/components/SearchBar';
-import { LoadingSkeleton } from '@/components/LoadingSkeleton';
+import { LoadingSkeleton, HomePageSkeleton } from '@/components/LoadingSkeleton';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { EmptyState } from '@/components/EmptyState';
 import { BrowserExtensionsSection } from '@/components/BrowserExtensions';
@@ -141,7 +141,7 @@ export default function HomePageClient({ initialData }: HomePageClientProps) {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
-        {loading && <LoadingSkeleton count={4} />}
+        {loading && <HomePageSkeleton />}
 
         {error && !loading && (
           <ErrorMessage message={error} onRetry={() => refresh()} />
@@ -342,3 +342,4 @@ export default function HomePageClient({ initialData }: HomePageClientProps) {
     </div>
   );
 }
+

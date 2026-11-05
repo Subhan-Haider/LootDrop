@@ -107,9 +107,7 @@ export function BrowserExtensionsSection() {
     >
       {/* Section Header */}
       <div className="text-center max-w-2xl mx-auto space-y-2.5 sm:space-y-3 mb-6 sm:mb-10">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]">
-          Browser Extension
-        </div>
+
         <h2
           id="browser-extensions-title"
           className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#17211B] tracking-tight"

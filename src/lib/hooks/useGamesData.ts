@@ -5,6 +5,21 @@ import { GamesDataResponse } from '@/types/game';
 
 let cachedResponse: GamesDataResponse | null = null;
 
+// Initialize cachedResponse from client storage if available to eliminate layout shifts on reload/navigation
+if (typeof window !== 'undefined' && !cachedResponse) {
+  try {
+    const raw = sessionStorage.getItem('lootops_games_cache');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+        cachedResponse = parsed;
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function useGamesData(initialData?: GamesDataResponse) {
   if (initialData && !cachedResponse) {
     cachedResponse = initialData;
@@ -30,6 +45,11 @@ export function useGamesData(initialData?: GamesDataResponse) {
       }
       const json: GamesDataResponse = await res.json();
       cachedResponse = json;
+      try {
+        sessionStorage.setItem('lootops_games_cache', JSON.stringify(json));
+      } catch {
+        // Ignore storage errors
+      }
       setData(json);
     } catch (err) {
       console.error('Error fetching games data:', err);
