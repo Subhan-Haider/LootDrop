@@ -1,4 +1,4 @@
-export type GameType = 'giveaway' | 'free-to-play' | 'on-sale' | 'upcoming';
+export type GameType = 'giveaway' | 'free-to-play' | 'on-sale' | 'deal' | 'upcoming';
 
 export type StoreName =
   | 'Epic Games Store'

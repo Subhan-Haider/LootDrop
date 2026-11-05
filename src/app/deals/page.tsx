@@ -34,7 +34,7 @@ function DealsContent() {
   // All paid deals on sale
   const allDeals = useMemo(() => {
     if (!data?.items) return [];
-    return data.items.filter(item => item.gameType === 'on-sale');
+    return data.items.filter(item => item.gameType === 'on-sale' || item.gameType === 'deal' || (!item.isGiveaway && !item.isFreeToPlay && !item.isUpcoming));
   }, [data]);
 
   // Available stores

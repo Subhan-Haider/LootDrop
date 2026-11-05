@@ -60,7 +60,7 @@ export default function HomePageClient({ initialData, children }: HomePageClient
   const bestDealsToday = useMemo(() => {
     if (!data?.items) return [];
     return data.items
-      .filter(i => i.gameType === 'on-sale')
+      .filter(i => i.gameType === 'on-sale' || i.gameType === 'deal' || (!i.isGiveaway && !i.isFreeToPlay && !i.isUpcoming))
       .sort((a, b) => b.score - a.score)
       .slice(0, 4);
   }, [data]);
@@ -69,7 +69,7 @@ export default function HomePageClient({ initialData, children }: HomePageClient
   const biggestDiscounts = useMemo(() => {
     if (!data?.items) return [];
     return data.items
-      .filter(i => i.gameType === 'on-sale' && (i.discountPercent ?? 0) > 0)
+      .filter(i => (i.gameType === 'on-sale' || i.gameType === 'deal' || (!i.isGiveaway && !i.isFreeToPlay && !i.isUpcoming)) && (i.discountPercent ?? 0) > 0)
       .sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0))
       .slice(0, 4);
   }, [data]);

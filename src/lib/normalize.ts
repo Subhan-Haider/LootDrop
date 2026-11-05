@@ -39,7 +39,7 @@ export function normalizeAndAggregateGames(
     if (item.isGiveaway) totalFreeToKeep++;
     if (item.isUpcoming) totalUpcoming++;
     if (item.isFreeToPlay) totalFreeToPlay++;
-    if (item.gameType === 'on-sale') {
+    if (item.gameType === 'on-sale' || item.gameType === 'deal') {
       totalDeals++;
       if (item.discountPercent && item.discountPercent > maxDiscount) {
         maxDiscount = item.discountPercent;

@@ -19,7 +19,7 @@ export function getStaticInitialData(): GamesDataResponse | undefined {
             totalFreeToKeep: items.filter(i => i.isGiveaway).length,
             totalUpcoming: items.filter(i => i.isUpcoming).length,
             totalFreeToPlay: items.filter(i => i.isFreeToPlay).length,
-            totalDeals: items.filter(i => i.gameType === 'on-sale').length,
+            totalDeals: items.filter(i => i.gameType === 'on-sale' || i.gameType === 'deal' || (!i.isGiveaway && !i.isFreeToPlay && !i.isUpcoming)).length,
             totalEndingSoon: items.filter(i => i.isEndingSoon).length,
             maxDiscount: Math.max(...items.map(i => i.discountPercent || 0), 0),
           },
