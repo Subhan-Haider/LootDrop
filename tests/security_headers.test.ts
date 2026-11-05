@@ -36,3 +36,4 @@ describe('HTTP Security Headers Configuration', () => {
     expect(headersMap.get('cross-origin-resource-policy')).toBe('cross-origin');
   });
 });
+
