@@ -1,5 +1,18 @@
 import type { NextConfig } from "next";
 
+// Sanitize NODE_OPTIONS to prevent Next.js build workers from receiving invalid flags (--r=)
+if (process.env.NODE_OPTIONS) {
+  const sanitized = process.env.NODE_OPTIONS.split(/\s+/)
+    .filter(arg => !arg.startsWith('-r') && !arg.startsWith('--r') && !arg.includes('port-hijacker'))
+    .join(' ')
+    .trim();
+  if (sanitized) {
+    process.env.NODE_OPTIONS = sanitized;
+  } else {
+    delete process.env.NODE_OPTIONS;
+  }
+}
+
 const securityHeaders = [
   // 1. Content Security Policy
   {
