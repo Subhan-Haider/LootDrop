@@ -85,17 +85,38 @@ export function deduplicateGames(items: GameItem[]): GameItem[] {
     const normTitle = normalizeTitleForDeduplication(item.title);
     if (!normTitle) continue;
 
+    // Check for exact normalized match, or giveaway pack/bundle alias of an active giveaway
+    let matchedKey: string | null = null;
     if (seenGames.has(normTitle)) {
-      const existing = seenGames.get(normTitle)!;
+      matchedKey = normTitle;
+    } else if (item.isGiveaway) {
+      for (const [existingKey, existingItem] of seenGames.entries()) {
+        if (existingItem.isGiveaway) {
+          const isSubsetOrPack =
+            (normTitle.startsWith(existingKey) && (item.title.includes(':') || item.title.includes('-') || item.title.includes('Pack') || item.title.includes('Bundle'))) ||
+            (existingKey.startsWith(normTitle) && (existingItem.title.includes(':') || existingItem.title.includes('-') || existingItem.title.includes('Pack') || existingItem.title.includes('Bundle')));
+          if (isSubsetOrPack) {
+            matchedKey = existingKey;
+            break;
+          }
+        }
+      }
+    }
+
+    if (matchedKey) {
+      const existing = seenGames.get(matchedKey)!;
       if (isBetterDeal(item, existing)) {
         const merged: GameItem = {
           ...item,
+          originalPrice: Math.max(item.originalPrice || 0, existing.originalPrice || 0),
           promotionEnd: item.promotionEnd || existing.promotionEnd,
           promotionStart: item.promotionStart || existing.promotionStart,
           description: item.description || existing.description,
         };
+        seenGames.delete(matchedKey);
         seenGames.set(normTitle, merged);
       } else {
+        existing.originalPrice = Math.max(existing.originalPrice || 0, item.originalPrice || 0);
         if (!existing.promotionEnd && item.promotionEnd) {
           existing.promotionEnd = item.promotionEnd;
         }

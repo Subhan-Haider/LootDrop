@@ -119,4 +119,44 @@ describe('Deduplication Utility', () => {
     expect(result[0].isGiveaway).toBe(true);
     expect(result[0].currentPrice).toBe(0);
   });
+
+  it('deduplicates giveaway pack/bundle duplicates of an active base game giveaway', () => {
+    const baseGame: GameItem = {
+      id: 'epic-base-1',
+      title: 'Idle Champions of the Forgotten Realms',
+      imageUrl: 'img1.jpg',
+      storeName: 'Epic Games Store',
+      storeUrl: 'https://store.epicgames.com/p/idle-champions-of-the-forgotten-realms',
+      gameType: 'giveaway',
+      originalPrice: 19.99,
+      currentPrice: 0,
+      currency: 'USD',
+      discountPercent: 100,
+      promotionStart: null,
+      promotionEnd: null,
+      historicalLow: 0,
+      historicalLowCurrency: 'USD',
+      isGiveaway: true,
+      isFreeToPlay: false,
+      isUpcoming: false,
+      isEndingSoon: false,
+      lastUpdated: new Date().toISOString(),
+      source: 'epic',
+      score: 100,
+    };
+
+    const packItem: GameItem = {
+      ...baseGame,
+      id: 'epic-gp-3844',
+      title: "Idle Champions of the Forgotten Realms: Morte's Renown Pack",
+      storeName: 'Other',
+      storeUrl: 'https://www.gamerpower.com/open/idle-champions',
+      originalPrice: 100,
+    };
+
+    const result = deduplicateGames([packItem, baseGame]);
+    expect(result.length).toBe(1);
+    expect(result[0].storeName).toBe('Epic Games Store');
+    expect(result[0].originalPrice).toBe(100);
+  });
 });

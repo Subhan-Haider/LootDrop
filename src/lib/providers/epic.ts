@@ -332,7 +332,21 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
           }
 
           const norm = cleanTitle.toLowerCase().replace(/[^a-z0-9]/g, '');
-          if (seenTitles.has(norm)) continue;
+
+          // If an official Epic giveaway is already tracked for this game (or this is an addon/pack of an official game), exclude the duplicate
+          const isDuplicateOfOfficial = giveaways.some(existing => {
+            const existingNorm = existing.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+            return (
+              norm === existingNorm ||
+              (norm.startsWith(existingNorm) && (cleanTitle.includes(':') || cleanTitle.includes('-') || cleanTitle.includes('Pack') || cleanTitle.includes('Bundle'))) ||
+              (existingNorm.startsWith(norm) && (existing.title.includes(':') || existing.title.includes('-') || existing.title.includes('Pack') || existing.title.includes('Bundle')))
+            );
+          });
+
+          if (isDuplicateOfOfficial || seenTitles.has(norm)) {
+            console.log(`[Epic Filter] Excluding duplicate/pack giveaway: "${cleanTitle}" as it is already covered by an official Epic giveaway`);
+            continue;
+          }
           seenTitles.add(norm);
 
           const worth = parseFloat(g.worth?.replace(/[^0-9.]/g, '') || '0') || 9.99;
