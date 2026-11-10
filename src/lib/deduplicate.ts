@@ -5,19 +5,57 @@ import { GameItem } from '@/types/game';
  * and edition aliases (e.g. "Deluxe Edition" vs "Deluxe", "GOTY" vs "Game of the Year")
  * resolve to the same unique canonical key.
  */
+export function getCanonicalBaseTitle(title: string): string {
+  if (!title) return '';
+  let t = title.trim();
+
+  // 1. Strip common giveaway tags and platform suffixes
+  t = t.replace(/\s*Giveaway\s*$/i, '');
+  t = t.replace(/\s*[\(\[](?:Epic Games Store|Epic Games|Steam|GOG|PC|Playstation|Xbox|Key|Beta|Playtest)[\)\]]\s*/gi, ' ');
+
+  // 2. Strip subtitle packs/bundles/DLC/editions after colon, hyphen, en-dash, or em-dash
+  t = t.replace(
+    /[:–—]\s*.*(?:Pack|Bundle|DLC|Key|Add-?on|Skin|Skins|Decal|Chest|Content|Item|Items|Helmet|Emblem|Edition|Version|Bonus|Pass|Expansion).*$/i,
+    ''
+  );
+  t = t.replace(
+    /\s*-\s*.*(?:Pack|Bundle|DLC|Key|Add-?on|Skin|Skins|Decal|Chest|Content|Item|Items|Helmet|Emblem|Edition|Version|Bonus|Pass|Expansion).*$/i,
+    ''
+  );
+  t = t.replace(/\s+(?:Vehicle|Soldier|Weapons?)\s+(?:Bundle|Pack).*$/i, '');
+
+  // 3. Strip standalone edition keywords: Deluxe, Ultimate, GOTY, Super Deluxe, etc.
+  t = t.replace(
+    /\b(?:Super\s+)?(?:Deluxe|Ultimate|Standard|Gold|Complete|Definitive|Enhanced|Collector's?|Special|Remastered|Anniversary|Legacy|Director's?\s+Cut|Game\s+of\s+the\s+Year|GOTY|Premium|Master|Digital)\s*(?:Edition|Version|Upgrade)?\b/gi,
+    ''
+  );
+
+  // 4. Return normalized alphanumeric lowercase key
+  return t.toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+}
+
 export function normalizeTitleForDeduplication(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/\b(deluxe\s+edition|deluxe)\b/gi, 'deluxe')
-    .replace(/\b(ultimate\s+edition|ultimate)\b/gi, 'ultimate')
-    .replace(/\b(standard\s+edition|standard)\b/gi, 'standard')
-    .replace(/\b(game\s+of\s+the\s+year\s+edition|goty\s+edition|goty)\b/gi, 'goty')
-    .replace(/\b(gold\s+edition|gold)\b/gi, 'gold')
-    .replace(/\b(complete\s+edition|complete)\b/gi, 'complete')
-    .replace(/\b(definitive\s+edition|definitive)\b/gi, 'definitive')
-    .replace(/\b(enhanced\s+edition|enhanced)\b/gi, 'enhanced')
-    .replace(/[^a-z0-9]/g, '')
-    .trim();
+  return getCanonicalBaseTitle(title);
+}
+
+/**
+ * Checks whether two game items refer to the same store listing (by Steam App ID or Epic slug).
+ */
+export function isSameStoreOffer(a: GameItem, b: GameItem): boolean {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+
+  // Steam App ID check
+  const steamAppA = a.storeUrl?.match(/\/app\/(\d+)/)?.[1];
+  const steamAppB = b.storeUrl?.match(/\/app\/(\d+)/)?.[1];
+  if (steamAppA && steamAppB && steamAppA === steamAppB) return true;
+
+  // Epic product slug check
+  const epicSlugA = a.storeUrl?.match(/\/p\/([^/?#]+)/)?.[1]?.toLowerCase();
+  const epicSlugB = b.storeUrl?.match(/\/p\/([^/?#]+)/)?.[1]?.toLowerCase();
+  if (epicSlugA && epicSlugB && epicSlugA === epicSlugB) return true;
+
+  return false;
 }
 
 const STORE_PRIORITY: Record<string, number> = {
@@ -85,17 +123,19 @@ export function deduplicateGames(items: GameItem[]): GameItem[] {
     const normTitle = normalizeTitleForDeduplication(item.title);
     if (!normTitle) continue;
 
-    // Check for exact normalized match, or giveaway pack/bundle alias of an active giveaway
+    // 1. Check if we already have this canonical game title or identical store offer
     let matchedKey: string | null = null;
     if (seenGames.has(normTitle)) {
       matchedKey = normTitle;
-    } else if (item.isGiveaway) {
+    } else {
       for (const [existingKey, existingItem] of seenGames.entries()) {
-        if (existingItem.isGiveaway) {
-          const isSubsetOrPack =
-            (normTitle.startsWith(existingKey) && (item.title.includes(':') || item.title.includes('-') || item.title.includes('Pack') || item.title.includes('Bundle'))) ||
-            (existingKey.startsWith(normTitle) && (existingItem.title.includes(':') || existingItem.title.includes('-') || existingItem.title.includes('Pack') || existingItem.title.includes('Bundle')));
-          if (isSubsetOrPack) {
+        if (isSameStoreOffer(item, existingItem)) {
+          matchedKey = existingKey;
+          break;
+        }
+        // If both are giveaways and one title contains or starts with the other
+        if (item.isGiveaway && existingItem.isGiveaway) {
+          if (normTitle.startsWith(existingKey) || existingKey.startsWith(normTitle)) {
             matchedKey = existingKey;
             break;
           }

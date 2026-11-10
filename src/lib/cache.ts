@@ -5,6 +5,7 @@ import { fetchEpicPromotions, getVerifiedEpicFreeToPlay } from './providers/epic
 import { fetchSteamPromotions, getVerifiedSteamFreeToPlay } from './providers/steam';
 import { fetchCheapSharkDeals } from './providers/cheapshark';
 import { normalizeAndAggregateGames } from './normalize';
+import { deduplicateGames } from './deduplicate';
 import { notifyOfficialFreeGames } from './discord';
 import { notifyOfficialFreeGamesToReddit } from './reddit';
 
@@ -78,6 +79,9 @@ function recheckCachedExpirations(cachedResponse: GamesDataResponse): GamesDataR
     validItems.push(item);
   }
 
+  // Always enforce universal deduplication on cached items
+  const deduplicatedItems = deduplicateGames(validItems);
+
   // Recompute stats
   let totalFreeToKeep = 0;
   let totalUpcoming = 0;
@@ -86,7 +90,7 @@ function recheckCachedExpirations(cachedResponse: GamesDataResponse): GamesDataR
   let totalEndingSoon = 0;
   let maxDiscount = 0;
 
-  for (const item of validItems) {
+  for (const item of deduplicatedItems) {
     if (item.isGiveaway) totalFreeToKeep++;
     if (item.isUpcoming) totalUpcoming++;
     if (item.isFreeToPlay) totalFreeToPlay++;
@@ -103,7 +107,7 @@ function recheckCachedExpirations(cachedResponse: GamesDataResponse): GamesDataR
     ...cachedResponse,
     cached: true,
     lastUpdated: cachedResponse.lastUpdated,
-    items: validItems,
+    items: deduplicatedItems,
     stats: {
       totalFreeToKeep,
       totalUpcoming,

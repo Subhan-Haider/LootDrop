@@ -13,7 +13,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { BrowserExtensionsSection } from '@/components/BrowserExtensions';
 import { optimizeImageUrl } from '@/lib/cdn';
 import { useGamesData } from '@/lib/hooks/useGamesData';
-import { GamesDataResponse } from '@/types/game';
+import { getCanonicalBaseTitle, isSameStoreOffer } from '@/lib/deduplicate';
+import { GamesDataResponse, GameItem } from '@/types/game';
 import {
   Gift,
   Flame,
@@ -71,11 +72,16 @@ export default function HomePageClient({ initialData, children }: HomePageClient
     })[0] || null;
   }, [data]);
 
-  // 2. Free Games Right Now (prioritizing direct official weekly giveaways first, then other verified stores)
+  // 2. Free Games Right Now (guaranteed 4 completely unique games, no duplicates of featured or each other)
   const freeGamesRightNow = useMemo(() => {
     if (!data?.items) return [];
-    const giveaways = data.items.filter(i => i.isGiveaway && isItemActive(i) && i.id !== featuredFreeGame?.id);
-    return giveaways
+
+    const featuredBase = featuredFreeGame ? getCanonicalBaseTitle(featuredFreeGame.title) : null;
+    const seenCanonical = new Set<string>();
+    if (featuredBase) seenCanonical.add(featuredBase);
+
+    const candidates = data.items
+      .filter(i => i.isGiveaway && isItemActive(i) && i.id !== featuredFreeGame?.id)
       .sort((a, b) => {
         const aDirect = (a.storeName === 'Epic Games Store' || a.storeName === 'Steam' || a.storeName === 'GOG') && !a.id.includes('-gp-') ? 2 : (a.storeName !== 'Other' ? 1 : 0);
         const bDirect = (b.storeName === 'Epic Games Store' || b.storeName === 'Steam' || b.storeName === 'GOG') && !b.id.includes('-gp-') ? 2 : (b.storeName !== 'Other' ? 1 : 0);
@@ -89,8 +95,19 @@ export default function HomePageClient({ initialData, children }: HomePageClient
         if (startA !== startB) return startB - startA;
 
         return (b.score ?? 0) - (a.score ?? 0);
-      })
-      .slice(0, 4);
+      });
+
+    const uniqueGames: GameItem[] = [];
+    for (const item of candidates) {
+      const canonical = getCanonicalBaseTitle(item.title);
+      if (seenCanonical.has(canonical)) continue;
+      if (featuredFreeGame && isSameStoreOffer(featuredFreeGame, item)) continue;
+
+      seenCanonical.add(canonical);
+      uniqueGames.push(item);
+      if (uniqueGames.length >= 4) break;
+    }
+    return uniqueGames;
   }, [data, featuredFreeGame]);
 
   // 3. Best Deals Today (highest score / best value)

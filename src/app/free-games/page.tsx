@@ -9,6 +9,7 @@ import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { useGamesData } from '@/lib/hooks/useGamesData';
+import { getCanonicalBaseTitle, isSameStoreOffer } from '@/lib/deduplicate';
 import { Clock, Gift, Calendar, Search, KeyRound } from 'lucide-react';
 
 type CategoryFilter = 'all' | 'free-to-keep' | 'other' | 'ending-soon' | 'coming-soon';
@@ -71,7 +72,7 @@ export default function FreeGamesPage() {
 
   // Filtered list
   const filteredGames = useMemo(() => {
-    return allFreeItems.filter(game => {
+    const list = allFreeItems.filter(game => {
       // 1. Category filter
       if (activeCategory === 'all') {
         if (!game.isGiveaway && !game.isUpcoming) return false;
@@ -100,11 +101,21 @@ export default function FreeGamesPage() {
 
       return true;
     });
+
+    const seenBases = new Set<string>();
+    const unique: typeof list = [];
+    for (const g of list) {
+      const base = getCanonicalBaseTitle(g.title);
+      if (seenBases.has(base)) continue;
+      seenBases.add(base);
+      unique.push(g);
+    }
+    return unique;
   }, [allFreeItems, activeCategory, selectedStore, searchQuery]);
 
-  // Segmented lists for sectioned layout
+  // Segmented lists for sectioned layout (with guaranteed base game deduplication across sections)
   const directFreeToKeepList = useMemo(() => {
-    return filteredGames
+    const list = filteredGames
       .filter(g => g.isGiveaway && g.storeName !== 'Other')
       .sort((a, b) => {
         const aDirect = (a.storeName === 'Epic Games Store' || a.storeName === 'Steam' || a.storeName === 'GOG') && !a.id.includes('-gp-') ? 2 : 1;
@@ -120,11 +131,35 @@ export default function FreeGamesPage() {
 
         return (b.score ?? 0) - (a.score ?? 0);
       });
+
+    const seenBases = new Set<string>();
+    const unique: typeof list = [];
+    for (const g of list) {
+      const base = getCanonicalBaseTitle(g.title);
+      if (seenBases.has(base)) continue;
+      seenBases.add(base);
+      unique.push(g);
+    }
+    return unique;
   }, [filteredGames]);
 
   const otherClaimsList = useMemo(() => {
-    return filteredGames.filter(g => g.isGiveaway && g.storeName === 'Other');
-  }, [filteredGames]);
+    const directBases = new Set(directFreeToKeepList.map(g => getCanonicalBaseTitle(g.title)));
+    const list = filteredGames.filter(g => g.isGiveaway && g.storeName === 'Other');
+
+    const seenBases = new Set<string>();
+    const unique: typeof list = [];
+    for (const g of list) {
+      const base = getCanonicalBaseTitle(g.title);
+      // Skip if already represented in official direct store section or earlier in this section
+      if (directBases.has(base) || seenBases.has(base)) continue;
+      if (directFreeToKeepList.some(d => isSameStoreOffer(d, g))) continue;
+
+      seenBases.add(base);
+      unique.push(g);
+    }
+    return unique;
+  }, [filteredGames, directFreeToKeepList]);
 
   const endingSoonList = useMemo(() => {
     return filteredGames.filter(g => g.isGiveaway && g.isEndingSoon);

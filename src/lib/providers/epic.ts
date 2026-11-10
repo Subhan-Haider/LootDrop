@@ -1,6 +1,7 @@
 import { GameItem } from '@/types/game';
 import { EpicOfferSchema, safeParseJson } from '@/lib/validation';
 import { calculateDealScore } from '@/lib/scoring';
+import { getCanonicalBaseTitle } from '@/lib/deduplicate';
 
 const USER_AGENT = 'LootOpsApp/1.0 (hello@subhanh.com)';
 
@@ -282,7 +283,7 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
       if (gpRes.ok) {
         const gpData = await gpRes.json();
         const nowMs = Date.now();
-        const seenTitles = new Set(giveaways.map(g => g.title.toLowerCase().replace(/[^a-z0-9]/g, '')));
+        const seenTitles = new Set(giveaways.map(g => getCanonicalBaseTitle(g.title)));
 
         for (const g of (gpData || [])) {
           if (g.status !== 'Active') continue;
@@ -331,23 +332,23 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
             }
           }
 
-          const norm = cleanTitle.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const canonicalTitle = getCanonicalBaseTitle(cleanTitle);
 
           // If an official Epic giveaway is already tracked for this game (or this is an addon/pack of an official game), exclude the duplicate
           const isDuplicateOfOfficial = giveaways.some(existing => {
-            const existingNorm = existing.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const existingCanonical = getCanonicalBaseTitle(existing.title);
             return (
-              norm === existingNorm ||
-              (norm.startsWith(existingNorm) && (cleanTitle.includes(':') || cleanTitle.includes('-') || cleanTitle.includes('Pack') || cleanTitle.includes('Bundle'))) ||
-              (existingNorm.startsWith(norm) && (existing.title.includes(':') || existing.title.includes('-') || existing.title.includes('Pack') || existing.title.includes('Bundle')))
+              canonicalTitle === existingCanonical ||
+              canonicalTitle.startsWith(existingCanonical) ||
+              existingCanonical.startsWith(canonicalTitle)
             );
           });
 
-          if (isDuplicateOfOfficial || seenTitles.has(norm)) {
+          if (isDuplicateOfOfficial || seenTitles.has(canonicalTitle)) {
             console.log(`[Epic Filter] Excluding duplicate/pack giveaway: "${cleanTitle}" as it is already covered by an official Epic giveaway`);
             continue;
           }
-          seenTitles.add(norm);
+          seenTitles.add(canonicalTitle);
 
           const worth = parseFloat(g.worth?.replace(/[^0-9.]/g, '') || '0') || 9.99;
           const isEndingSoon = g.end_date && g.end_date !== 'N/A'

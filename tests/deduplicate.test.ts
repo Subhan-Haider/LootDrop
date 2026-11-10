@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { deduplicateGames } from '@/lib/deduplicate';
+import { deduplicateGames, getCanonicalBaseTitle, isSameStoreOffer } from '@/lib/deduplicate';
 import { GameItem } from '@/types/game';
 
 describe('Deduplication Utility', () => {
@@ -158,5 +158,45 @@ describe('Deduplication Utility', () => {
     expect(result.length).toBe(1);
     expect(result[0].storeName).toBe('Epic Games Store');
     expect(result[0].originalPrice).toBe(100);
+  });
+
+  it('normalizes edition, pack, and DLC titles to a canonical base title', () => {
+    expect(getCanonicalBaseTitle('Idle Champions of the Forgotten Realms')).toBe(
+      'idlechampionsoftheforgottenrealms'
+    );
+    expect(getCanonicalBaseTitle("Idle Champions of the Forgotten Realms: Morte's Renown Pack")).toBe(
+      'idlechampionsoftheforgottenrealms'
+    );
+    expect(getCanonicalBaseTitle('Idle Champions of the Forgotten Realms (Epic Games) Giveaway')).toBe(
+      'idlechampionsoftheforgottenrealms'
+    );
+    expect(getCanonicalBaseTitle('Hunting Simulator 3 - Classic American Hunter Pack')).toBe(
+      'huntingsimulator3'
+    );
+    expect(getCanonicalBaseTitle('Borderlands 3: Super Deluxe Edition')).toBe(
+      'borderlands3'
+    );
+  });
+
+  it('identifies identical store offers via Steam AppID and Epic product slug', () => {
+    const steam1: any = {
+      id: 's1',
+      storeUrl: 'https://store.steampowered.com/app/1091500/Cyberpunk_2077/',
+    };
+    const steam2: any = {
+      id: 's2',
+      storeUrl: 'https://store.steampowered.com/app/1091500/',
+    };
+    expect(isSameStoreOffer(steam1, steam2)).toBe(true);
+
+    const epic1: any = {
+      id: 'e1',
+      storeUrl: 'https://store.epicgames.com/p/idle-champions-of-the-forgotten-realms',
+    };
+    const epic2: any = {
+      id: 'e2',
+      storeUrl: 'https://store.epicgames.com/p/idle-champions-of-the-forgotten-realms?utm_source=lootops',
+    };
+    expect(isSameStoreOffer(epic1, epic2)).toBe(true);
   });
 });
