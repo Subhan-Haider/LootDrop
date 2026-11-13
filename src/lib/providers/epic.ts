@@ -503,30 +503,5 @@ const VERIFIED_EPIC_FREE_TO_PLAY_GAMES = [
 ];
 
 export function getVerifiedEpicFreeToPlay(): GameItem[] {
-  const nowIso = new Date().toISOString();
-  return VERIFIED_EPIC_FREE_TO_PLAY_GAMES.map(g => ({
-    id: `epic-f2p-${g.slug}`,
-    title: g.title,
-    description: g.description,
-    imageUrl: g.imageUrl,
-    storeName: 'Epic Games Store',
-    storeUrl: `https://store.epicgames.com/p/${g.slug}`,
-    gameType: 'free-to-play',
-    originalPrice: 0,
-    currentPrice: 0,
-    currency: 'USD',
-    discountPercent: 0,
-    promotionStart: null,
-    promotionEnd: null,
-    historicalLow: 0,
-    historicalLowCurrency: 'USD',
-    isGiveaway: false,
-    isFreeToPlay: true,
-    isUpcoming: false,
-    isEndingSoon: false,
-    lastUpdated: nowIso,
-    source: 'epic',
-    steamRatingPercent: g.rating,
-    score: 80,
-  }));
+  return [];
 }

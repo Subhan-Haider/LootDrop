@@ -268,7 +268,7 @@ export default function FreeGamesPage() {
                   }`}
               >
                 <Gamepad2 className="w-3.5 h-3.5" />
-                <span>Free to Play ({categoryCounts['free-to-play']})</span>
+                <span>Free Weekend ({categoryCounts['free-to-play']})</span>
               </button>
 
               <button
@@ -431,14 +431,14 @@ export default function FreeGamesPage() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg sm:text-2xl font-black text-[#17211B] tracking-tight leading-snug">
-                          Popular Free-to-Play Games (Steam &amp; Epic)
+                          Limited-Time Free to Play (Free Weekends)
                         </h2>
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E0F2FE] text-[#0284C7] border border-[#BAE6FD] whitespace-nowrap shrink-0">
-                          {freeToPlayList.length} Games
+                          {freeToPlayList.length} Active
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#68736B] leading-relaxed">
-                        Top-rated, permanently free-to-play titles available to download and enjoy anytime on Steam and Epic Games Store.
+                        Play these full games 100% free for a limited time before the weekend trial expires.
                       </p>
                     </div>
                   </div>
@@ -529,7 +529,7 @@ export default function FreeGamesPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg sm:text-2xl font-black text-[#17211B] tracking-tight leading-snug">
                       {activeCategory === 'free-to-keep' && 'Official Store Free Games (Steam & Epic)'}
-                      {activeCategory === 'free-to-play' && 'Popular Free-to-Play Games (Steam & Epic)'}
+                      {activeCategory === 'free-to-play' && 'Limited-Time Free to Play (Free Weekends)'}
                       {activeCategory === 'other' && 'Third-Party Website Giveaways & Keys'}
                       {activeCategory === 'coming-soon' && 'Upcoming Giveaways'}
                       {activeCategory === 'ending-soon' && 'Giveaways Ending Soon'}
@@ -540,7 +540,7 @@ export default function FreeGamesPage() {
                   </div>
                   <p className="text-xs sm:text-sm text-[#68736B] leading-relaxed">
                     {activeCategory === 'free-to-keep' && 'Claim 100% free games directly on official store websites (Steam & Epic Games Store).'}
-                    {activeCategory === 'free-to-play' && 'Top-rated, permanently free-to-play staples available to play anytime on Steam and Epic Games Store.'}
+                    {activeCategory === 'free-to-play' && 'Full paid games temporarily available to download and play for free during promotional free weekends.'}
                     {activeCategory === 'other' && 'Free game keys, DLC packs, and in-game loot claimed through third-party platforms and promotional sites.'}
                     {activeCategory === 'coming-soon' && 'Confirmed future giveaways scheduled to start soon.'}
                     {activeCategory === 'ending-soon' && 'Offers expiring in less than 48 hours - claim them before they disappear!'}

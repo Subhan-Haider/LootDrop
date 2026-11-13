@@ -27,7 +27,7 @@ export function StatusBadge({ gameType, discountPercent, isEndingSoon }: StatusB
   if (gameType === 'free-to-play') {
     return (
       <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold tracking-wide uppercase bg-sky-50 text-sky-800 border border-sky-200">
-        Free to Play
+        Free Weekend
       </span>
     );
   }

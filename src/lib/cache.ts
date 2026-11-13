@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { GamesDataResponse, GameItem } from '@/types/game';
 import { fetchEpicPromotions, getVerifiedEpicFreeToPlay } from './providers/epic';
-import { fetchSteamPromotions, getVerifiedSteamFreeToPlay } from './providers/steam';
+import { fetchSteamPromotions, fetchSteamFreeWeekends, getVerifiedSteamFreeToPlay } from './providers/steam';
 import { fetchCheapSharkDeals } from './providers/cheapshark';
 import { normalizeAndAggregateGames } from './normalize';
 import { deduplicateGames } from './deduplicate';
@@ -140,9 +140,10 @@ export async function getAggregatedGamesData(forceRefresh = false): Promise<Game
   }
 
   // Fetch all providers in parallel with failure isolation
-  const [epicResult, steamResult, cheapSharkResult] = await Promise.allSettled([
+  const [epicResult, steamResult, steamFwResult, cheapSharkResult] = await Promise.allSettled([
     fetchEpicPromotions(),
     fetchSteamPromotions(),
+    fetchSteamFreeWeekends(),
     fetchCheapSharkDeals(),
   ]);
 
@@ -159,10 +160,9 @@ export async function getAggregatedGamesData(forceRefresh = false): Promise<Game
   const cheapSharkDeals =
     cheapSharkResult.status === 'fulfilled' ? cheapSharkResult.value : [];
 
-  const freeToPlayItems: GameItem[] = [
-    ...getVerifiedEpicFreeToPlay(),
-    ...getVerifiedSteamFreeToPlay(),
-  ];
+  // Strictly limited-time free-to-play promotions (e.g. Free Weekends with expiration dates)
+  const freeToPlayItems: GameItem[] =
+    steamFwResult.status === 'fulfilled' ? steamFwResult.value : [];
 
   // Aggregate and normalize
   const response = normalizeAndAggregateGames(

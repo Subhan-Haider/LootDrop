@@ -334,7 +334,7 @@ export default function HomePageClient({ initialData, children }: HomePageClient
           </section>
         )}
 
-        {/* Popular Free-to-Play Games */}
+        {/* Limited-Time Free to Play (Free Weekends) */}
         {!searchQuery.trim() && !loading && freeToPlayGames.length > 0 && (
           <section className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#E5EAE5]">
@@ -344,10 +344,10 @@ export default function HomePageClient({ initialData, children }: HomePageClient
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-[#17211B] leading-snug">
-                    Popular Free-to-Play Games
+                    Limited-Time Free to Play
                   </h2>
                   <p className="text-xs text-[#68736B] hidden sm:block">
-                    Top-rated staples permanently free on Steam &amp; Epic Games Store
+                    Play these full games 100% free this weekend on Steam &amp; Epic Games Store
                   </p>
                 </div>
               </div>
@@ -355,7 +355,7 @@ export default function HomePageClient({ initialData, children }: HomePageClient
                 href="/free-games?tab=free-to-play"
                 className="text-xs sm:text-sm font-semibold text-[#15803D] hover:underline inline-flex items-center gap-1 shrink-0"
               >
-                <span>View All Free-to-Play</span>
+                <span>View Free Weekends</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

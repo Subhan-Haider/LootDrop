@@ -549,30 +549,99 @@ export async function fetchSteamPromotions(): Promise<{ giveaways: GameItem[]; d
             }
 
 export function getVerifiedSteamFreeToPlay(): GameItem[] {
-              const nowIso = new Date().toISOString();
-              return VERIFIED_FREE_TO_PLAY_GAMES.map(g => ({
-                id: `steam-f2p-${g.id}`,
-                title: g.title,
-                description: g.description,
-                imageUrl: `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${g.id}/header.jpg`,
-                storeName: 'Steam',
-                storeUrl: `https://store.steampowered.com/app/${g.id}/`,
-                gameType: 'free-to-play',
-                originalPrice: 0,
-                currentPrice: 0,
-                currency: 'USD',
-                discountPercent: 0,
-                promotionStart: null,
-                promotionEnd: null,
-                historicalLow: 0,
-                historicalLowCurrency: 'USD',
-                isGiveaway: false,
-                isFreeToPlay: true,
-                isUpcoming: false,
-                isEndingSoon: false,
-                lastUpdated: nowIso,
-                source: 'steam',
-                steamRatingPercent: g.rating,
-                score: 80,
-              }));
-            }
+  return [];
+}
+
+export async function fetchSteamFreeWeekends(): Promise<GameItem[]> {
+  const freeWeekends: GameItem[] = [];
+  try {
+    const res = await fetch('https://store.steampowered.com/api/featuredcategories?cc=us', {
+      headers: { 'User-Agent': USER_AGENT },
+      next: { revalidate: 300 },
+    });
+
+    if (!res.ok) return [];
+    const data = await res.json();
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
+    // Calculate the end time of the free weekend: Monday at 18:00 UTC
+    const now = new Date(nowMs);
+    const day = now.getUTCDay(); // 0: Sun, 1: Mon, ..., 4: Thu, 5: Fri, 6: Sat
+    const daysUntilMonday = day === 0 ? 1 : (8 - day) % 7;
+    const endMs = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + (daysUntilMonday === 0 ? 7 : daysUntilMonday),
+      18, 0, 0, 0
+    );
+    const promotionEnd = new Date(endMs).toISOString();
+    const isEndingSoon = (endMs - nowMs) <= 48 * 3600 * 1000;
+
+    const spotlightAppIds: string[] = [];
+
+    // Check spotlight categories 0-9 for active Free Weekend events
+    for (let i = 0; i < 10; i++) {
+      const spot = data?.[String(i)];
+      if (!spot || !Array.isArray(spot.items)) continue;
+      for (const item of spot.items) {
+        if (item.name && item.name.toLowerCase().includes('free weekend')) {
+          const match = item.url?.match(/\/app\/(\d+)/);
+          if (match && match[1] && !spotlightAppIds.includes(match[1])) {
+            spotlightAppIds.push(match[1]);
+          }
+        }
+      }
+    }
+
+    // Fetch details for each active free weekend app
+    for (const appId of spotlightAppIds) {
+      try {
+        const appRes = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us`, {
+          headers: { 'User-Agent': USER_AGENT },
+          next: { revalidate: 300 },
+        });
+        if (!appRes.ok) continue;
+        const appJson = await appRes.json();
+        const appData = appJson?.[appId]?.data;
+        if (!appData) continue;
+
+        const title = appData.name || 'Free Weekend Game';
+        const origCents = appData.price_overview?.initial ?? null;
+        const origUSD = origCents !== null ? origCents / 100 : 39.99;
+        const imageUrl = appData.header_image || `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
+        const storeUrl = `https://store.steampowered.com/app/${appId}/`;
+
+        freeWeekends.push({
+          id: `steam-fw-${appId}`,
+          title,
+          description: appData.short_description || `Play ${title} for free this weekend on Steam!`,
+          imageUrl,
+          storeName: 'Steam',
+          storeUrl,
+          gameType: 'free-to-play',
+          originalPrice: origUSD,
+          currentPrice: 0,
+          currency: 'USD',
+          discountPercent: 100,
+          promotionStart: new Date(nowMs - 24 * 3600 * 1000).toISOString(),
+          promotionEnd,
+          historicalLow: 0,
+          historicalLowCurrency: 'USD',
+          isGiveaway: false,
+          isFreeToPlay: true,
+          isUpcoming: false,
+          isEndingSoon,
+          lastUpdated: nowIso,
+          source: 'steam',
+          score: 95,
+        });
+      } catch (err) {
+        console.warn(`[Steam Free Weekend] Error fetching details for app ${appId}:`, err);
+      }
+    }
+  } catch (err) {
+    console.warn('[Steam Free Weekend Fetch Warning]:', err);
+  }
+  return freeWeekends;
+}
