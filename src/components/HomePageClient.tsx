@@ -22,6 +22,7 @@ import {
   Clock,
   ArrowRight,
   ExternalLink,
+  Gamepad2,
 } from 'lucide-react';
 
 interface HomePageClientProps {
@@ -110,7 +111,16 @@ export default function HomePageClient({ initialData, children }: HomePageClient
     return uniqueGames;
   }, [data, featuredFreeGame]);
 
-  // 3. Best Deals Today (highest score / best value)
+  // 3. Popular Free-to-Play Games (Epic & Steam verified staples)
+  const freeToPlayGames = useMemo(() => {
+    if (!data?.items) return [];
+    return data.items
+      .filter(i => i.isFreeToPlay)
+      .sort((a, b) => (b.steamRatingPercent ?? b.score ?? 0) - (a.steamRatingPercent ?? a.score ?? 0))
+      .slice(0, 8);
+  }, [data]);
+
+  // 4. Best Deals Today (highest score / best value)
   const bestDealsToday = useMemo(() => {
     if (!data?.items) return [];
     return data.items
@@ -318,6 +328,39 @@ export default function HomePageClient({ initialData, children }: HomePageClient
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {freeGamesRightNow.map(game => (
+                <GameCard key={game.id} game={game} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Popular Free-to-Play Games */}
+        {!searchQuery.trim() && !loading && freeToPlayGames.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E5EAE5]">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-[#E0F2FE] text-[#0284C7] shrink-0">
+                  <Gamepad2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-[#17211B] leading-snug">
+                    Popular Free-to-Play Games
+                  </h2>
+                  <p className="text-xs text-[#68736B] hidden sm:block">
+                    Top-rated staples permanently free on Steam &amp; Epic Games Store
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/free-games?tab=free-to-play"
+                className="text-xs sm:text-sm font-semibold text-[#15803D] hover:underline inline-flex items-center gap-1 shrink-0"
+              >
+                <span>View All Free-to-Play</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {freeToPlayGames.map(game => (
                 <GameCard key={game.id} game={game} />
               ))}
             </div>

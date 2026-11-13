@@ -10,9 +10,9 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { useGamesData } from '@/lib/hooks/useGamesData';
 import { getCanonicalBaseTitle, isSameStoreOffer } from '@/lib/deduplicate';
-import { Clock, Gift, Calendar, Search, KeyRound } from 'lucide-react';
+import { Clock, Gift, Calendar, Search, KeyRound, Gamepad2 } from 'lucide-react';
 
-type CategoryFilter = 'all' | 'free-to-keep' | 'other' | 'ending-soon' | 'coming-soon';
+type CategoryFilter = 'all' | 'free-to-keep' | 'free-to-play' | 'other' | 'ending-soon' | 'coming-soon';
 
 export default function FreeGamesPage() {
   const { data, loading, error, isRefreshing, refresh } = useGamesData();
@@ -24,9 +24,16 @@ export default function FreeGamesPage() {
 
   useEffect(() => {
     setCurrentTime(Date.now());
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      if (tab === 'free-to-play' || tab === 'free-to-keep' || tab === 'other' || tab === 'ending-soon' || tab === 'coming-soon') {
+        setActiveCategory(tab as CategoryFilter);
+      }
+    }
   }, []);
 
-  // Extract all relevant limited-time giveaways and upcoming promotions (filtering expired giveaways)
+  // Extract all relevant limited-time giveaways, upcoming promotions, and free-to-play staples (filtering expired giveaways)
   const allFreeItems = useMemo(() => {
     if (!data?.items) return [];
     return data.items.filter(i => {
@@ -34,7 +41,7 @@ export default function FreeGamesPage() {
         const end = new Date(i.promotionEnd).getTime();
         if (!isNaN(end) && currentTime >= end) return false;
       }
-      return i.isGiveaway || i.isUpcoming;
+      return i.isGiveaway || i.isUpcoming || i.isFreeToPlay;
     });
   }, [data, currentTime]);
 
@@ -43,6 +50,7 @@ export default function FreeGamesPage() {
     const counts = {
       all: 0,
       'free-to-keep': 0,
+      'free-to-play': 0,
       other: 0,
       'ending-soon': 0,
       'coming-soon': 0,
@@ -60,6 +68,10 @@ export default function FreeGamesPage() {
           counts['free-to-keep']++;
         }
       }
+      if (item.isFreeToPlay) {
+        counts['free-to-play']++;
+        counts.all++;
+      }
       if (item.isUpcoming) {
         counts['coming-soon']++;
       }
@@ -75,9 +87,11 @@ export default function FreeGamesPage() {
     const list = allFreeItems.filter(game => {
       // 1. Category filter
       if (activeCategory === 'all') {
-        if (!game.isGiveaway && !game.isUpcoming) return false;
+        if (!game.isGiveaway && !game.isUpcoming && !game.isFreeToPlay) return false;
       } else if (activeCategory === 'free-to-keep') {
         if (!game.isGiveaway || game.storeName === 'Other') return false;
+      } else if (activeCategory === 'free-to-play') {
+        if (!game.isFreeToPlay) return false;
       } else if (activeCategory === 'other') {
         if (!game.isGiveaway || game.storeName !== 'Other') return false;
       } else if (activeCategory === 'coming-soon') {
@@ -161,6 +175,12 @@ export default function FreeGamesPage() {
     return unique;
   }, [filteredGames, directFreeToKeepList]);
 
+  const freeToPlayList = useMemo(() => {
+    return filteredGames
+      .filter(g => g.isFreeToPlay)
+      .sort((a, b) => (b.steamRatingPercent ?? b.score ?? 0) - (a.steamRatingPercent ?? a.score ?? 0));
+  }, [filteredGames]);
+
   const endingSoonList = useMemo(() => {
     return filteredGames.filter(g => g.isGiveaway && g.isEndingSoon);
   }, [filteredGames]);
@@ -237,6 +257,18 @@ export default function FreeGamesPage() {
                   }`}
               >
                 Official Stores (Steam &amp; Epic) ({categoryCounts['free-to-keep']})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveCategory('free-to-play')}
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center gap-1.5 justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'free-to-play'
+                    ? 'bg-[#15803D] text-white shadow-2xs'
+                    : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
+                  }`}
+              >
+                <Gamepad2 className="w-3.5 h-3.5" />
+                <span>Free to Play ({categoryCounts['free-to-play']})</span>
               </button>
 
               <button
@@ -388,7 +420,34 @@ export default function FreeGamesPage() {
               </section>
             )}
 
-            {/* Section C: Giveaways Ending Soon */}
+            {/* Section C: Popular Free-to-Play Games */}
+            {freeToPlayList.length > 0 && (
+              <section className="space-y-4">
+                <div className="pb-3 border-b border-[#E5EAE5]">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 sm:p-2.5 rounded-xl bg-[#E0F2FE] text-[#0284C7] shadow-2xs shrink-0 mt-0.5">
+                      <Gamepad2 className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg sm:text-2xl font-black text-[#17211B] tracking-tight leading-snug">
+                          Popular Free-to-Play Games (Steam &amp; Epic)
+                        </h2>
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E0F2FE] text-[#0284C7] border border-[#BAE6FD] whitespace-nowrap shrink-0">
+                          {freeToPlayList.length} Games
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-[#68736B] leading-relaxed">
+                        Top-rated, permanently free-to-play titles available to download and enjoy anytime on Steam and Epic Games Store.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <GameGrid games={freeToPlayList} />
+              </section>
+            )}
+
+            {/* Section D: Giveaways Ending Soon */}
             {endingSoonList.length > 0 && (
               <section className="space-y-4">
                 <div className="pb-3 border-b border-[#E5EAE5]">
@@ -449,16 +508,28 @@ export default function FreeGamesPage() {
           <div className="space-y-4">
             <div className="pb-3 border-b border-[#E5EAE5]">
               <div className="flex items-start gap-3">
-                <div className="p-2 sm:p-2.5 rounded-xl bg-[#DCFCE7] text-[#15803D] shrink-0 mt-0.5">
+                <div className={`p-2 sm:p-2.5 rounded-xl shrink-0 mt-0.5 ${
+                  activeCategory === 'free-to-play'
+                    ? 'bg-[#E0F2FE] text-[#0284C7]'
+                    : activeCategory === 'other'
+                    ? 'bg-[#F3E8FF] text-[#7E22CE]'
+                    : activeCategory === 'coming-soon'
+                    ? 'bg-[#FEF3C7] text-[#B45309]'
+                    : activeCategory === 'ending-soon'
+                    ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                    : 'bg-[#DCFCE7] text-[#15803D]'
+                }`}>
                   {activeCategory === 'free-to-keep' && <Gift className="w-5 h-5" />}
+                  {activeCategory === 'free-to-play' && <Gamepad2 className="w-5 h-5 text-[#0284C7]" />}
                   {activeCategory === 'other' && <KeyRound className="w-5 h-5 text-[#7E22CE]" />}
-                  {activeCategory === 'coming-soon' && <Calendar className="w-5 h-5" />}
-                  {activeCategory === 'ending-soon' && <Clock className="w-5 h-5" />}
+                  {activeCategory === 'coming-soon' && <Calendar className="w-5 h-5 text-[#B45309]" />}
+                  {activeCategory === 'ending-soon' && <Clock className="w-5 h-5 text-[#B91C1C]" />}
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg sm:text-2xl font-black text-[#17211B] tracking-tight leading-snug">
                       {activeCategory === 'free-to-keep' && 'Official Store Free Games (Steam & Epic)'}
+                      {activeCategory === 'free-to-play' && 'Popular Free-to-Play Games (Steam & Epic)'}
                       {activeCategory === 'other' && 'Third-Party Website Giveaways & Keys'}
                       {activeCategory === 'coming-soon' && 'Upcoming Giveaways'}
                       {activeCategory === 'ending-soon' && 'Giveaways Ending Soon'}
@@ -469,6 +540,7 @@ export default function FreeGamesPage() {
                   </div>
                   <p className="text-xs sm:text-sm text-[#68736B] leading-relaxed">
                     {activeCategory === 'free-to-keep' && 'Claim 100% free games directly on official store websites (Steam & Epic Games Store).'}
+                    {activeCategory === 'free-to-play' && 'Top-rated, permanently free-to-play staples available to play anytime on Steam and Epic Games Store.'}
                     {activeCategory === 'other' && 'Free game keys, DLC packs, and in-game loot claimed through third-party platforms and promotional sites.'}
                     {activeCategory === 'coming-soon' && 'Confirmed future giveaways scheduled to start soon.'}
                     {activeCategory === 'ending-soon' && 'Offers expiring in less than 48 hours - claim them before they disappear!'}

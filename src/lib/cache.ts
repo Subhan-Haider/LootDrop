@@ -159,7 +159,10 @@ export async function getAggregatedGamesData(forceRefresh = false): Promise<Game
   const cheapSharkDeals =
     cheapSharkResult.status === 'fulfilled' ? cheapSharkResult.value : [];
 
-  const freeToPlayItems: GameItem[] = [];
+  const freeToPlayItems: GameItem[] = [
+    ...getVerifiedEpicFreeToPlay(),
+    ...getVerifiedSteamFreeToPlay(),
+  ];
 
   // Aggregate and normalize
   const response = normalizeAndAggregateGames(

@@ -199,4 +199,43 @@ describe('Deduplication Utility', () => {
     };
     expect(isSameStoreOffer(epic1, epic2)).toBe(true);
   });
+
+  it('deduplicates Free-to-Play games available on multiple stores, prioritizing major official store', () => {
+    const epicF2P: GameItem = {
+      id: 'epic-f2p-the-sims-4',
+      title: 'The Sims 4',
+      imageUrl: 'img-epic.jpg',
+      storeName: 'Epic Games Store',
+      storeUrl: 'https://store.epicgames.com/p/the-sims-4',
+      gameType: 'free-to-play',
+      originalPrice: 0,
+      currentPrice: 0,
+      currency: 'USD',
+      discountPercent: 0,
+      promotionStart: null,
+      promotionEnd: null,
+      historicalLow: 0,
+      historicalLowCurrency: 'USD',
+      isGiveaway: false,
+      isFreeToPlay: true,
+      isUpcoming: false,
+      isEndingSoon: false,
+      lastUpdated: new Date().toISOString(),
+      source: 'epic',
+      score: 80,
+    };
+
+    const steamF2P: GameItem = {
+      ...epicF2P,
+      id: 'steam-f2p-1222670',
+      storeName: 'Steam',
+      storeUrl: 'https://store.steampowered.com/app/1222670/',
+      source: 'steam',
+    };
+
+    const result = deduplicateGames([epicF2P, steamF2P]);
+    expect(result.length).toBe(1);
+    expect(result[0].isFreeToPlay).toBe(true);
+    expect(result[0].storeName).toBe('Steam');
+  });
 });

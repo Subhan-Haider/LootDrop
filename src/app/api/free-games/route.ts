@@ -17,6 +17,8 @@ export async function GET(request: Request) {
       items = data.items.filter(i => i.isGiveaway && i.storeName !== 'Other');
     } else if (category === 'other' || category === 'third-party') {
       items = data.items.filter(i => i.isGiveaway && i.storeName === 'Other');
+    } else if (category === 'free-to-play') {
+      items = data.items.filter(i => i.isFreeToPlay);
     } else if (category === 'coming-soon' || category === 'upcoming') {
       items = data.items.filter(i => i.isUpcoming);
     } else if (category === 'ending-soon') {

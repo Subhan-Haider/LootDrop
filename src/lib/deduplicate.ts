@@ -85,7 +85,11 @@ function isBetterDeal(newItem: GameItem, currentItem: GameItem): boolean {
     return (newItem.score ?? 0) > (currentItem.score ?? 0);
   }
 
-  // 3. Upcoming free game beats standard paid deals
+  // 3. Free to Play beats upcoming and paid deals
+  if (newItem.isFreeToPlay && currentItem.isUpcoming) return true;
+  if (currentItem.isFreeToPlay && newItem.isUpcoming) return false;
+
+  // 4. Upcoming free game beats standard paid deals
   if (newItem.isUpcoming && !currentItem.isUpcoming) return true;
   if (!newItem.isUpcoming && currentItem.isUpcoming) return false;
 
