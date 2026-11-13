@@ -18,6 +18,8 @@ pub async fn fetch_epic_promotions(client: &reqwest::Client) -> Result<Vec<GameI
         .unwrap_or_default();
 
     let mut items = Vec::new();
+    let now = Utc::now();
+    let now_iso = now.to_rfc3339();
 
     for el in elements {
         let title = match el["title"].as_str() {
@@ -51,50 +53,75 @@ pub async fn fetch_epic_promotions(client: &reqwest::Client) -> Result<Vec<GameI
         let original_price = el["price"]["totalPrice"]["originalPrice"].as_f64().unwrap_or(0.0) / 100.0;
         let discount_price = el["price"]["totalPrice"]["discountPrice"].as_f64().unwrap_or(0.0) / 100.0;
 
-        // Check active and upcoming promotions
-        let active_promo = el["promotions"]["promotionalOffers"]
-            .as_array()
-            .and_then(|arr| arr.first())
-            .and_then(|obj| obj["promotionalOffers"].as_array())
-            .and_then(|arr| arr.first());
-
-        let upcoming_promo = el["promotions"]["upcomingPromotionalOffers"]
-            .as_array()
-            .and_then(|arr| arr.first())
-            .and_then(|obj| obj["promotionalOffers"].as_array())
-            .and_then(|arr| arr.first());
-
-        let mut is_giveaway = false;
-        let mut is_upcoming = false;
-        let mut promo_start: Option<String> = None;
-        let mut promo_end: Option<String> = None;
-
-        if let Some(promo) = active_promo {
-            let discount_pct = promo["discountSetting"]["discountPercentage"].as_i64().unwrap_or(0);
-            if discount_pct == 0 && discount_price == 0.0 {
-                is_giveaway = true;
-                promo_start = promo["startDate"].as_str().map(String::from);
-                promo_end = promo["endDate"].as_str().map(String::from);
+        let promo_groups = el["promotions"]["promotionalOffers"].as_array().cloned().unwrap_or_default();
+        let mut active_offer: Option<Value> = None;
+        for g in promo_groups {
+            if let Some(offers) = g["promotionalOffers"].as_array() {
+                for off in offers {
+                    if let (Some(s), Some(e)) = (off["startDate"].as_str(), off["endDate"].as_str()) {
+                        if let (Ok(start), Ok(end)) = (chrono::DateTime::parse_from_rfc3339(s), chrono::DateTime::parse_from_rfc3339(e)) {
+                            let start_utc = start.with_timezone(&Utc);
+                            let end_utc = end.with_timezone(&Utc);
+                            let pct = off["discountSetting"]["discountPercentage"].as_i64().unwrap_or(-1);
+                            if now >= start_utc && now < end_utc && pct == 0 && discount_price == 0.0 {
+                                active_offer = Some(off.clone());
+                                break;
+                            }
+                        }
+                    }
+                }
             }
-        } else if let Some(promo) = upcoming_promo {
-            let discount_pct = promo["discountSetting"]["discountPercentage"].as_i64().unwrap_or(0);
-            if discount_pct == 0 {
-                is_upcoming = true;
-                promo_start = promo["startDate"].as_str().map(String::from);
-                promo_end = promo["endDate"].as_str().map(String::from);
+            if active_offer.is_some() {
+                break;
             }
         }
+
+        let upcoming_groups = el["promotions"]["upcomingPromotionalOffers"].as_array().cloned().unwrap_or_default();
+        let mut upcoming_offer: Option<Value> = None;
+        if active_offer.is_none() {
+            for g in upcoming_groups {
+                if let Some(offers) = g["promotionalOffers"].as_array() {
+                    for off in offers {
+                        if let (Some(s), Some(e)) = (off["startDate"].as_str(), off["endDate"].as_str()) {
+                            if let (Ok(start), Ok(end)) = (chrono::DateTime::parse_from_rfc3339(s), chrono::DateTime::parse_from_rfc3339(e)) {
+                                let start_utc = start.with_timezone(&Utc);
+                                let end_utc = end.with_timezone(&Utc);
+                                let pct = off["discountSetting"]["discountPercentage"].as_i64().unwrap_or(-1);
+                                if now < start_utc && start_utc < end_utc && pct == 0 {
+                                    upcoming_offer = Some(off.clone());
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if upcoming_offer.is_some() {
+                    break;
+                }
+            }
+        }
+
+        let is_giveaway = active_offer.is_some();
+        let is_upcoming = upcoming_offer.is_some();
 
         if !is_giveaway && !is_upcoming {
             continue;
         }
+
+        let (promo_start, promo_end) = if let Some(ref off) = active_offer {
+            (off["startDate"].as_str().map(String::from), off["endDate"].as_str().map(String::from))
+        } else if let Some(ref off) = upcoming_offer {
+            (off["startDate"].as_str().map(String::from), off["endDate"].as_str().map(String::from))
+        } else {
+            (None, None)
+        };
 
         let slug = el["productSlug"]
             .as_str()
             .or_else(|| el["urlSlug"].as_str())
             .unwrap_or("");
         let store_url = if slug.is_empty() {
-            "https://store.epicgames.com/".to_string()
+            "https://store.epicgames.com/free-games".to_string()
         } else {
             format!("https://store.epicgames.com/p/{}", slug)
         };
@@ -106,11 +133,11 @@ pub async fn fetch_epic_promotions(client: &reqwest::Client) -> Result<Vec<GameI
             image_url,
             store_name: "Epic Games Store".to_string(),
             store_url,
-            game_type: if is_giveaway { "giveaway".into() } else { "deal".into() },
-            original_price,
-            current_price: discount_price,
+            game_type: if is_giveaway { "giveaway".into() } else { "upcoming".into() },
+            original_price: if original_price > 0.0 { original_price } else { 19.99 },
+            current_price: 0.0,
             currency: "USD".to_string(),
-            discount_percent: if original_price > 0.0 { 100 } else { 0 },
+            discount_percent: 100,
             promotion_start: promo_start,
             promotion_end: promo_end,
             historical_low: Some(0.0),
@@ -119,12 +146,11 @@ pub async fn fetch_epic_promotions(client: &reqwest::Client) -> Result<Vec<GameI
             is_free_to_play: false,
             is_upcoming,
             is_ending_soon: false,
-            last_updated: Utc::now().to_rfc3339(),
+            last_updated: now_iso.clone(),
             source: "epic".to_string(),
-            score: 95,
+            score: if is_giveaway { 100 } else { 85 },
         });
     }
 
     Ok(items)
 }
-
