@@ -9,9 +9,9 @@ export async function GET(request: Request) {
 
     const data = await getAggregatedGamesData();
 
-    // Default 'all': strictly active limited-time giveaways (Free to Keep)
+    // Default 'all': active limited-time giveaways (Free to Keep) and limited-time free-to-play (Free Weekends)
     // Upcoming games are returned when explicitly requested under coming-soon or upcoming
-    let items = data.items.filter(i => i.isGiveaway);
+    let items = data.items.filter(i => i.isGiveaway || i.isFreeToPlay);
 
     if (category === 'free-to-keep') {
       items = data.items.filter(i => i.isGiveaway && i.storeName !== 'Other');

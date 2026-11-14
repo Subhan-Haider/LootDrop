@@ -132,12 +132,16 @@ pub fn is_better_deal(new_item: &GameItem, current_item: &GameItem) -> bool {
         return false;
     }
 
-    // 2. If both are giveaways, prefer direct official stores over third-party
-    if new_item.is_giveaway && current_item.is_giveaway {
+    // 2. If both are giveaways or both are free to play, prefer direct official stores over third-party
+    if (new_item.is_giveaway && current_item.is_giveaway) || (new_item.is_free_to_play && current_item.is_free_to_play) {
         let new_tier = get_store_priority(&new_item.store_name);
         let curr_tier = get_store_priority(&current_item.store_name);
         if new_tier != curr_tier {
             return new_tier > curr_tier;
+        }
+        let price_diff = new_item.original_price - current_item.original_price;
+        if price_diff.abs() > 0.01 {
+            return price_diff > 0.0;
         }
         return new_item.score > current_item.score;
     }
@@ -204,7 +208,7 @@ pub fn deduplicate_games(items: Vec<GameItem>) -> Vec<GameItem> {
                     matched_key = Some(existing_key.clone());
                     break;
                 }
-                if item.is_giveaway && existing_item.is_giveaway {
+                if (item.is_giveaway && existing_item.is_giveaway) || (item.is_free_to_play && existing_item.is_free_to_play) {
                     if key.starts_with(existing_key) || existing_key.starts_with(&key) {
                         matched_key = Some(existing_key.clone());
                         break;

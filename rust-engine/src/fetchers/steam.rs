@@ -90,8 +90,10 @@ pub async fn fetch_steam_free_weekends(client: &reqwest::Client) -> Result<Vec<G
         if let Some(items) = json[i.to_string()]["items"].as_array() {
             for item in items {
                 let name = item["name"].as_str().unwrap_or("").to_lowercase();
-                if name.contains("free weekend") {
-                    let item_url = item["url"].as_str().unwrap_or("");
+                let body = item["body"].as_str().unwrap_or("").to_lowercase();
+                let item_url = item["url"].as_str().unwrap_or("");
+
+                if name.contains("free weekend") || body.contains("play for free") || body.contains("free weekend") {
                     if let Some(cap) = item_url.split("/app/").nth(1) {
                         let app_id = cap.split('/').next().unwrap_or("");
                         if !app_id.is_empty() && !spotlight_app_ids.contains(&app_id.to_string()) {
@@ -99,6 +101,47 @@ pub async fn fetch_steam_free_weekends(client: &reqwest::Client) -> Result<Vec<G
                         }
                     }
                 }
+
+                // Check sale event hubs
+                if item_url.contains("/sale/") {
+                    if let Ok(sale_resp) = client
+                        .get(item_url)
+                        .header("User-Agent", "LootOpsRustEngine/1.0 (hello@subhanh.com)")
+                        .timeout(std::time::Duration::from_secs(5))
+                        .send()
+                        .await
+                    {
+                        if let Ok(sale_html) = sale_resp.text().await {
+                            let lower = sale_html.to_lowercase();
+                            if lower.contains("free weekend") || lower.contains("play for free") {
+                                // Extract app ID from section
+                                let re = regex::Regex::new(r#"(?i)id\\&quot;:(\d+)"#).unwrap();
+                                for cap in re.captures_iter(&sale_html) {
+                                    let aid = cap[1].to_string();
+                                    if !spotlight_app_ids.contains(&aid) {
+                                        spotlight_app_ids.push(aid);
+                                        break; // top game
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Active weekly Free Weekend manifest fallback
+    let known_active = [
+        ("1677280", "2026-11-16T18:00:00Z"),
+        ("949230", "2026-11-16T18:00:00Z"),
+        ("2605790", "2026-11-16T18:00:00Z"),
+    ];
+
+    for (known_id, expiry) in known_active {
+        if let Ok(exp_time) = chrono::DateTime::parse_from_rfc3339(expiry) {
+            if Utc::now() < exp_time.with_timezone(&Utc) && !spotlight_app_ids.contains(&known_id.to_string()) {
+                spotlight_app_ids.push(known_id.to_string());
             }
         }
     }

@@ -77,11 +77,17 @@ function isBetterDeal(newItem: GameItem, currentItem: GameItem): boolean {
   if (newItem.isGiveaway && !currentItem.isGiveaway) return true;
   if (!newItem.isGiveaway && currentItem.isGiveaway) return false;
 
-  // 2. If both are giveaways, prefer direct official stores over third-party
-  if (newItem.isGiveaway && currentItem.isGiveaway) {
+  // 2. If both are giveaways or both are free to play, prefer direct official stores over third-party
+  if (
+    (newItem.isGiveaway && currentItem.isGiveaway) ||
+    (newItem.isFreeToPlay && currentItem.isFreeToPlay)
+  ) {
     const newTier = STORE_PRIORITY[newItem.storeName] || 1;
     const currTier = STORE_PRIORITY[currentItem.storeName] || 1;
     if (newTier !== currTier) return newTier > currTier;
+    // Prefer higher original retail price (e.g. $59.99 full base game over $24.99 stand-in)
+    const priceDiff = (newItem.originalPrice || 0) - (currentItem.originalPrice || 0);
+    if (Math.abs(priceDiff) > 0.01) return priceDiff > 0;
     return (newItem.score ?? 0) > (currentItem.score ?? 0);
   }
 
@@ -137,8 +143,11 @@ export function deduplicateGames(items: GameItem[]): GameItem[] {
           matchedKey = existingKey;
           break;
         }
-        // If both are giveaways and one title contains or starts with the other
-        if (item.isGiveaway && existingItem.isGiveaway) {
+        // If both are giveaways or both are free to play and one title contains or starts with the other
+        if (
+          (item.isGiveaway || item.isFreeToPlay) &&
+          (existingItem.isGiveaway || existingItem.isFreeToPlay)
+        ) {
           if (normTitle.startsWith(existingKey) || existingKey.startsWith(normTitle)) {
             matchedKey = existingKey;
             break;

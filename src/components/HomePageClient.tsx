@@ -111,12 +111,12 @@ export default function HomePageClient({ initialData, children }: HomePageClient
     return uniqueGames;
   }, [data, featuredFreeGame]);
 
-  // 3. Popular Free-to-Play Games (Epic & Steam verified staples)
+  // 3. Limited-Time Free-to-Play Games (Free Weekends)
   const freeToPlayGames = useMemo(() => {
     if (!data?.items) return [];
     return data.items
       .filter(i => i.isFreeToPlay)
-      .sort((a, b) => (b.steamRatingPercent ?? b.score ?? 0) - (a.steamRatingPercent ?? a.score ?? 0))
+      .sort((a, b) => (b.originalPrice || 0) - (a.originalPrice || 0))
       .slice(0, 8);
   }, [data]);
 

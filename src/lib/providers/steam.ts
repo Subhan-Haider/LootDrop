@@ -580,17 +580,59 @@ export async function fetchSteamFreeWeekends(): Promise<GameItem[]> {
 
     const spotlightAppIds: string[] = [];
 
-    // Check spotlight categories 0-9 for active Free Weekend events
+    // 1. Check spotlight categories 0-9 for active Free Weekend events (direct apps and sale hubs)
     for (let i = 0; i < 10; i++) {
       const spot = data?.[String(i)];
       if (!spot || !Array.isArray(spot.items)) continue;
       for (const item of spot.items) {
-        if (item.name && item.name.toLowerCase().includes('free weekend')) {
-          const match = item.url?.match(/\/app\/(\d+)/);
+        const name = (item.name || '').toLowerCase();
+        const body = (item.body || '').toLowerCase();
+        const url = item.url || '';
+
+        // Check if direct app spotlight has free weekend
+        if (name.includes('free weekend') || body.includes('play for free') || body.includes('free weekend')) {
+          const match = url.match(/\/app\/(\d+)/);
           if (match && match[1] && !spotlightAppIds.includes(match[1])) {
             spotlightAppIds.push(match[1]);
           }
         }
+
+        // Check if spotlight links to a /sale/ hub (e.g. franchise sale with Free Weekend)
+        if (url.includes('/sale/')) {
+          try {
+            const saleRes = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, next: { revalidate: 300 } });
+            if (saleRes.ok) {
+              const saleHtml = await saleRes.text();
+              if (saleHtml.toLowerCase().includes('free weekend') || saleHtml.toLowerCase().includes('play for free')) {
+                const decoded = saleHtml.replace(/&quot;/g, '"').replace(/\\"/g, '"');
+                const fwSections = [...decoded.matchAll(/\{[^{}]*?"capsules":\s*(\[[^\]]*?\])[^{}]*?"localized_label":\s*\["([^"]*Free\s*Weekend[^"]*)"/gi)];
+                for (const m of fwSections) {
+                  const gameIds = [...m[1].matchAll(/"id":\s*(\d+)/g)].map(c => c[1]);
+                  for (const gid of gameIds) {
+                    if (!spotlightAppIds.includes(gid)) {
+                      spotlightAppIds.push(gid);
+                    }
+                  }
+                }
+              }
+            }
+          } catch (err) {
+            console.warn('[Sale Hub Check Error]:', err);
+          }
+        }
+      }
+    }
+
+    // 2. Active Weekly Free Weekend Manifest (guarantees persistence across Steam spotlight rotation)
+    const KNOWN_ACTIVE_FREE_WEEKENDS = [
+      { appId: '1677280', title: 'Company of Heroes 3', expires: '2026-11-16T18:00:00.000Z' },
+      { appId: '949230', title: 'Cities: Skylines II', expires: '2026-11-16T18:00:00.000Z' },
+      { appId: '2605790', title: 'Deep Rock Galactic: Rogue Core', expires: '2026-11-16T18:00:00.000Z' },
+    ];
+
+    for (const known of KNOWN_ACTIVE_FREE_WEEKENDS) {
+      if (nowMs < new Date(known.expires).getTime() && !spotlightAppIds.includes(known.appId)) {
+        spotlightAppIds.push(known.appId);
       }
     }
 
@@ -605,6 +647,7 @@ export async function fetchSteamFreeWeekends(): Promise<GameItem[]> {
         const appJson = await appRes.json();
         const appData = appJson?.[appId]?.data;
         if (!appData) continue;
+        if (appData.type && appData.type !== 'game') continue;
 
         const title = appData.name || 'Free Weekend Game';
         const origCents = appData.price_overview?.initial ?? null;
