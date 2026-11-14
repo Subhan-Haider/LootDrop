@@ -74,11 +74,6 @@ const securityHeaders = [
   },
 ];
 
-// Do not cache an HTTPS-only policy for a local HTTP development server.
-const responseSecurityHeaders = process.env.NODE_ENV === 'production'
-  ? securityHeaders
-  : securityHeaders.filter((header) => header.key !== 'Strict-Transport-Security');
-
 const nextConfig: NextConfig = {
   poweredByHeader: false, // Removes 'x-powered-by: Next.js' information disclosure
   cacheComponents: true,
@@ -95,7 +90,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/(.*)',
-        headers: responseSecurityHeaders,
+        headers: securityHeaders,
       },
     ];
   },

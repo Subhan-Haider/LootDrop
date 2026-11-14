@@ -17,7 +17,13 @@ export function proxy(request: NextRequest) {
   const hostname = (host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.split(':')[0]).toLowerCase();
   const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 
-  if (isHttp && process.env.NODE_ENV === 'production' && !isLocalHost) {
+  const pathname = request.nextUrl.pathname;
+  const isStaticAsset = /\.(png|jpg|jpeg|gif|webp|svg|ico|css|js|woff|woff2|ttf|eot)$/i.test(pathname);
+  if (isStaticAsset) {
+    return NextResponse.next();
+  }
+
+  if (isHttp && !isLocalHost) {
     const redirectHost = host || 'www.lootops.me';
     const httpsUrl = new URL(request.nextUrl.pathname + request.nextUrl.search, `https://${redirectHost}`);
     return NextResponse.redirect(httpsUrl, 301);
