@@ -143,12 +143,19 @@ export function deduplicateGames(items: GameItem[]): GameItem[] {
           matchedKey = existingKey;
           break;
         }
-        // If both are giveaways or both are free to play and one title contains or starts with the other
+        // If both are giveaways or both are free to play and one title contains or starts with the other, or they share the same image
         if (
           (item.isGiveaway || item.isFreeToPlay) &&
           (existingItem.isGiveaway || existingItem.isFreeToPlay)
         ) {
-          if (normTitle.startsWith(existingKey) || existingKey.startsWith(normTitle)) {
+          if (
+            normTitle.startsWith(existingKey) ||
+            existingKey.startsWith(normTitle) ||
+            (normTitle.length >= 10 &&
+              existingKey.length >= 10 &&
+              (normTitle.includes(existingKey) || existingKey.includes(normTitle))) ||
+            (item.imageUrl && existingItem.imageUrl && item.imageUrl === existingItem.imageUrl)
+          ) {
             matchedKey = existingKey;
             break;
           }

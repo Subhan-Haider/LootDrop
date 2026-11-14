@@ -103,6 +103,31 @@ export default function HomePageClient({ initialData, children }: HomePageClient
       const canonical = getCanonicalBaseTitle(item.title);
       if (seenCanonical.has(canonical)) continue;
       if (featuredFreeGame && isSameStoreOffer(featuredFreeGame, item)) continue;
+      if (
+        featuredFreeGame &&
+        featuredBase &&
+        (canonical.startsWith(featuredBase) ||
+          featuredBase.startsWith(canonical) ||
+          (canonical.length >= 10 && featuredBase.length >= 10 && (canonical.includes(featuredBase) || featuredBase.includes(canonical))) ||
+          (item.imageUrl && featuredFreeGame.imageUrl && item.imageUrl === featuredFreeGame.imageUrl))
+      ) {
+        continue;
+      }
+      if (
+        Array.from(seenCanonical).some(
+          seen =>
+            canonical.startsWith(seen) ||
+            seen.startsWith(canonical) ||
+            (canonical.length >= 10 && seen.length >= 10 && (canonical.includes(seen) || seen.includes(canonical)))
+        ) ||
+        uniqueGames.some(
+          existing =>
+            isSameStoreOffer(existing, item) ||
+            (item.imageUrl && existing.imageUrl && item.imageUrl === existing.imageUrl)
+        )
+      ) {
+        continue;
+      }
 
       seenCanonical.add(canonical);
       uniqueGames.push(item);
