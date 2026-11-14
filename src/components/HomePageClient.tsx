@@ -194,14 +194,13 @@ export default function HomePageClient({ initialData, children }: HomePageClient
       />
 
       {/* Hero Section */}
-      <section className="relative isolate overflow-hidden bg-[radial-gradient(ellipse_at_50%_-20%,#e5f5e9_0%,#ffffff_58%,#f8faf7_100%)] border-b border-[#E4EAE3] py-14 sm:py-20">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-px max-w-5xl bg-gradient-to-r from-transparent via-[#B8D9C1] to-transparent" />
+      <section className="bg-white border-b border-[#E5EAE5] py-12 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <div className="max-w-3xl mx-auto space-y-4">
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-[#17211B] tracking-[-0.045em] leading-[1.04]">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#17211B] tracking-tight">
               Your Next Game Might Be Free.
             </h1>
-            <p className="text-base sm:text-lg text-[#68736B] max-w-2xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base text-[#68736B] max-w-xl mx-auto">
               Discover 100% free PC games, limited-time Steam giveaways, Epic Games Store freebies, and verified PC deals across authorized digital storefronts.
             </p>
           </div>
@@ -209,13 +208,13 @@ export default function HomePageClient({ initialData, children }: HomePageClient
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/free-games"
-              className="inline-flex items-center justify-center px-6 py-3 min-h-[48px] rounded-xl font-bold text-sm bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white shadow-[0_5px_14px_rgba(21,128,61,0.20)] transition-all focus-visible:outline-2 focus-visible:outline-[#15803D]"
+              className="inline-flex items-center justify-center px-6 py-3 min-h-[44px] rounded-lg font-bold text-sm bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-[#15803D]"
             >
               <span>Explore Free Games</span>
             </Link>
             <Link
               href="/deals"
-              className="inline-flex items-center justify-center px-6 py-3 min-h-[48px] rounded-xl font-bold text-sm bg-white/90 hover:bg-white active:scale-[0.98] text-[#17211B] border border-[#E4EAE3] shadow-sm transition-all focus-visible:outline-2 focus-visible:outline-[#15803D]"
+              className="inline-flex items-center justify-center px-6 py-3 min-h-[44px] rounded-lg font-bold text-sm bg-white hover:bg-[#F8FAF8] active:scale-[0.98] text-[#17211B] border border-[#E5EAE5] shadow-2xs transition-all focus-visible:outline-2 focus-visible:outline-[#15803D]"
             >
               <span>Find Best Deals</span>
             </Link>
