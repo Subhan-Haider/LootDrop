@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { useGamesData } from '@/lib/hooks/useGamesData';
 import { getCanonicalBaseTitle, isSameStoreOffer } from '@/lib/deduplicate';
-import { Clock, Gift, Calendar, Search, KeyRound, Gamepad2, Sparkles, BadgeCheck } from 'lucide-react';
+import { Clock, Gift, Calendar, Search, KeyRound, Gamepad2 } from 'lucide-react';
 
 type CategoryFilter = 'all' | 'free-to-keep' | 'free-to-play' | 'other' | 'ending-soon' | 'coming-soon';
 
@@ -235,7 +235,7 @@ export default function FreeGamesPage() {
   }, [allFreeItems, selectedStore, searchQuery]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F8F5]" suppressHydrationWarning>
+    <div className="min-h-screen flex flex-col bg-[#F8FAF8]" suppressHydrationWarning>
       <Header
         lastUpdated={data?.lastUpdated}
         onRefresh={refresh}
@@ -243,57 +243,43 @@ export default function FreeGamesPage() {
       />
 
       {/* Page Header */}
-      <section className="relative isolate overflow-hidden border-b border-[#E4EAE3] bg-[radial-gradient(ellipse_at_50%_-30%,#e5f5e9_0%,#ffffff_55%,#f6f8f5_100%)]">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-44 h-96 w-96 rounded-full border border-[#d9ebdd] bg-white/30" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-28 h-64 w-64 rounded-full border border-[#d9ebdd]/80" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-5 sm:pt-14 sm:pb-7 space-y-8">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-7">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D5EFDE] bg-white/80 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#287347] shadow-sm">
-                <Sparkles className="h-3.5 w-3.5" />
-                The free game drop
-              </div>
-              <h1 className="mt-4 text-4xl sm:text-5xl md:text-[3.5rem] font-black leading-[1.03] tracking-[-0.045em] text-[#17211B]">
-                Great games.<br className="hidden sm:block" /> <span className="text-[#15803D]">Absolutely free.</span>
+      <section className="bg-white border-b border-[#E5EAE5] py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-black text-[#17211B]">
+                Free PC Games
               </h1>
-              <p className="mt-4 max-w-xl text-sm sm:text-base leading-relaxed text-[#68736B]">
-                Find verified games to keep, limited-time free weekends, and upcoming giveaways from stores you trust.
+              <p className="text-xs sm:text-sm text-[#68736B] mt-0.5 max-w-xl">
+                Claim 100% off limited-time free-to-keep games from Epic Games Store and Steam, and track upcoming giveaways before they expire.
               </p>
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#526056]">
-                <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-[#15803D]" />Verified offers</span>
-                <span className="inline-flex items-center gap-2"><Gift className="h-4 w-4 text-[#15803D]" />Free to keep picks</span>
-                <span className="inline-flex items-center gap-2"><Clock className="h-4 w-4 text-[#15803D]" />Expiry tracked</span>
+              <div className="mt-2 text-[11px] text-[#68736B] flex items-center gap-1">
+                <Clock className="w-3 h-3 text-[#15803D]" />
+                <span suppressHydrationWarning>
+                  Last checked: <strong>{data?.lastUpdated ? new Date(data.lastUpdated).toLocaleTimeString() : 'Just now'}</strong>
+                </span>
               </div>
             </div>
 
-            <div className="w-full lg:w-[350px] shrink-0 rounded-2xl border border-[#E4EAE3] bg-white/85 p-3 shadow-[0_10px_30px_rgba(23,33,27,0.06)] backdrop-blur-sm">
-              <div className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#68736B]">Find your next game</div>
+            <div className="w-full md:w-72">
               <SearchBar
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search games or stores..."
-                className="[&_input]:rounded-xl [&_input]:border-[#E4EAE3] [&_input]:shadow-none [&_input]:focus:ring-2 [&_input]:focus:ring-[#D5EFDE]"
+                placeholder="Search free giveaways..."
               />
-              <p className="mt-2 px-1 text-[11px] text-[#89938B]" suppressHydrationWarning>
-                <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[#22A354] align-middle" />
-                Updated {data?.lastUpdated ? new Date(data.lastUpdated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'just now'}
-              </p>
             </div>
           </div>
 
           {/* Filter Controls */}
-          <div className="rounded-2xl border border-[#E4EAE3] bg-white/90 p-3 sm:p-4 shadow-[0_12px_32px_rgba(23,33,27,0.06)] backdrop-blur-sm text-xs">
-            <div className="mb-3 flex items-center gap-2 px-1 text-xs font-bold uppercase tracking-[0.12em] text-[#68736B]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#22A354]" />Browse by type
-            </div>
+          <div className="pt-3 border-t border-[#E5EAE5] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
             {/* Category Tabs (Horizontally scrollable on mobile, flex-wrap on desktop) */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 md:flex-wrap md:overflow-visible -mx-3 px-3 sm:-mx-4 sm:px-4 md:mx-0 md:px-0">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 md:pb-0 md:flex-wrap -mx-4 px-4 md:mx-0 md:px-0">
               <button
                 type="button"
                 onClick={() => setActiveCategory('all')}
-                className={`min-h-[44px] px-4 py-2 rounded-xl font-semibold transition-all whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'all'
-                    ? 'bg-[#176B39] text-white shadow-[0_4px_12px_rgba(21,128,61,0.20)]'
-                    : 'bg-[#F7F9F7] border border-[#E4EAE3] text-[#526056] hover:bg-[#EFF5F0] hover:border-[#C9DFCE]'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'all'
+                    ? 'bg-[#15803D] text-white shadow-2xs'
+                    : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
                   }`}
               >
                 All Giveaways ({categoryCounts.all})
@@ -302,9 +288,9 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('free-to-keep')}
-                className={`min-h-[44px] px-4 py-2 rounded-xl font-semibold transition-all whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'free-to-keep'
-                    ? 'bg-[#176B39] text-white shadow-[0_4px_12px_rgba(21,128,61,0.20)]'
-                    : 'bg-[#F7F9F7] border border-[#E4EAE3] text-[#526056] hover:bg-[#EFF5F0] hover:border-[#C9DFCE]'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'free-to-keep'
+                    ? 'bg-[#15803D] text-white shadow-2xs'
+                    : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
                   }`}
               >
                 Official Stores (Steam &amp; Epic) ({categoryCounts['free-to-keep']})
@@ -313,9 +299,9 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('free-to-play')}
-                className={`min-h-[44px] px-4 py-2 rounded-xl font-semibold transition-all whitespace-nowrap shrink-0 text-xs flex items-center gap-1.5 justify-center active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'free-to-play'
-                    ? 'bg-[#176B39] text-white shadow-[0_4px_12px_rgba(21,128,61,0.20)]'
-                    : 'bg-[#F7F9F7] border border-[#E4EAE3] text-[#526056] hover:bg-[#EFF5F0] hover:border-[#C9DFCE]'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center gap-1.5 justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'free-to-play'
+                    ? 'bg-[#15803D] text-white shadow-2xs'
+                    : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
                   }`}
               >
                 <Gamepad2 className="w-3.5 h-3.5" />
@@ -325,9 +311,9 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('other')}
-                className={`min-h-[44px] px-4 py-2 rounded-xl font-semibold transition-all whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'other'
-                    ? 'bg-[#176B39] text-white shadow-[0_4px_12px_rgba(21,128,61,0.20)]'
-                    : 'bg-[#F7F9F7] border border-[#E4EAE3] text-[#526056] hover:bg-[#EFF5F0] hover:border-[#C9DFCE]'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'other'
+                    ? 'bg-[#15803D] text-white shadow-2xs'
+                    : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
                   }`}
               >
                 Third-Party Websites ({categoryCounts.other})
@@ -336,9 +322,9 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('ending-soon')}
-                className={`min-h-[44px] px-4 py-2 rounded-xl font-semibold transition-all whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'ending-soon'
-                    ? 'bg-[#176B39] text-white shadow-[0_4px_12px_rgba(21,128,61,0.20)]'
-                    : 'bg-[#F7F9F7] border border-[#E4EAE3] text-[#526056] hover:bg-[#EFF5F0] hover:border-[#C9DFCE]'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'ending-soon'
+                    ? 'bg-[#15803D] text-white shadow-2xs'
+                    : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
                   }`}
               >
                 Ending Soon ({categoryCounts['ending-soon']})
@@ -347,9 +333,9 @@ export default function FreeGamesPage() {
               <button
                 type="button"
                 onClick={() => setActiveCategory('coming-soon')}
-                className={`min-h-[44px] px-4 py-2 rounded-xl font-semibold transition-all whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'coming-soon'
-                    ? 'bg-[#176B39] text-white shadow-[0_4px_12px_rgba(21,128,61,0.20)]'
-                    : 'bg-[#F7F9F7] border border-[#E4EAE3] text-[#526056] hover:bg-[#EFF5F0] hover:border-[#C9DFCE]'
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 text-xs flex items-center justify-center active:scale-95 focus-visible:outline-2 focus-visible:outline-[#22C55E] ${activeCategory === 'coming-soon'
+                    ? 'bg-[#15803D] text-white shadow-2xs'
+                    : 'bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] hover:bg-[#E5EAE5]'
                   }`}
               >
                 Coming Soon ({categoryCounts['coming-soon']})
@@ -357,13 +343,13 @@ export default function FreeGamesPage() {
             </div>
 
             {/* Store Filter */}
-            <div className="mt-3 flex items-center gap-2 border-t border-[#EDF0EC] pt-3 md:ml-auto md:w-auto">
-              <label htmlFor="store-select" className="text-[#68736B] font-semibold text-xs whitespace-nowrap shrink-0">Store</label>
+            <div className="flex items-center gap-2 shrink-0 pt-1 md:pt-0 w-full md:w-auto">
+              <label htmlFor="store-select" className="text-[#68736B] font-semibold text-xs whitespace-nowrap shrink-0">Store:</label>
               <select
                 id="store-select"
                 value={selectedStore}
                 onChange={e => setSelectedStore(e.target.value)}
-                className="w-full md:w-auto min-h-[42px] bg-[#F7F9F7] border border-[#E4EAE3] text-[#17211B] font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-[#22C55E] text-xs"
+                className="w-full md:w-auto min-h-[44px] sm:min-h-[38px] bg-[#F8FAF8] border border-[#E5EAE5] text-[#17211B] font-medium rounded-lg px-3 py-2 sm:py-1.5 focus:outline-none focus:border-[#22C55E] text-xs"
               >
                 <option value="all">All Stores</option>
                 <option value="Epic Games Store">Epic Games Store (Official)</option>
@@ -376,7 +362,7 @@ export default function FreeGamesPage() {
       </section>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {loading && <LoadingSkeleton count={8} />}
 
         {error && !loading && (
@@ -419,7 +405,7 @@ export default function FreeGamesPage() {
           <div className="space-y-12">
             {/* Section A: Official Store Free Games */}
             {directFreeToKeepList.length > 0 && (
-              <section className="space-y-5 rounded-3xl border border-[#E4EAE3] bg-white/75 p-4 shadow-[0_8px_24px_rgba(23,33,27,0.035)] sm:p-6">
+              <section className="space-y-4">
                 <div className="pb-3 border-b border-[#E5EAE5]">
                   <div className="flex items-start gap-3">
                     <div className="p-2 sm:p-2.5 rounded-xl bg-[#DCFCE7] text-[#15803D] shadow-2xs shrink-0 mt-0.5">
@@ -446,7 +432,7 @@ export default function FreeGamesPage() {
 
             {/* Section B: Third-Party Website Giveaways */}
             {otherClaimsList.length > 0 && (
-              <section className="space-y-5 rounded-3xl border border-[#E4EAE3] bg-white/75 p-4 shadow-[0_8px_24px_rgba(23,33,27,0.035)] sm:p-6">
+              <section className="space-y-4">
                 <div className="pb-3 border-b border-[#E5EAE5]">
                   <div className="flex items-start gap-3">
                     <div className="p-2 sm:p-2.5 rounded-xl bg-[#F3E8FF] text-[#7E22CE] shadow-2xs shrink-0 mt-0.5">
@@ -473,11 +459,11 @@ export default function FreeGamesPage() {
 
             {/* Section C: Popular Free-to-Play Games */}
             {freeToPlayList.length > 0 && (
-              <section className="space-y-5 rounded-3xl border border-[#E4EAE3] bg-white/75 p-4 shadow-[0_8px_24px_rgba(23,33,27,0.035)] sm:p-6">
+              <section className="space-y-4">
                 <div className="pb-3 border-b border-[#E5EAE5]">
                   <div className="flex items-start gap-3">
                     <div className="p-2 sm:p-2.5 rounded-xl bg-[#E0F2FE] text-[#0284C7] shadow-2xs shrink-0 mt-0.5">
-                      <Gamepad2 className="w-5 h-5" />
+                      <Gamepad2 className="w-5 h-5 text-[#0284C7]" />
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -485,11 +471,11 @@ export default function FreeGamesPage() {
                           Limited-Time Free to Play (Free Weekends)
                         </h2>
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E0F2FE] text-[#0284C7] border border-[#BAE6FD] whitespace-nowrap shrink-0">
-                          {freeToPlayList.length} Active
+                          {freeToPlayList.length} Available
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#68736B] leading-relaxed">
-                        Play these full games 100% free for a limited time before the weekend trial expires.
+                        Full games temporarily free to download and play during limited-time promotions (Free Weekends on Steam).
                       </p>
                     </div>
                   </div>
@@ -500,11 +486,11 @@ export default function FreeGamesPage() {
 
             {/* Section D: Giveaways Ending Soon */}
             {endingSoonList.length > 0 && (
-              <section className="space-y-5 rounded-3xl border border-[#E4EAE3] bg-white/75 p-4 shadow-[0_8px_24px_rgba(23,33,27,0.035)] sm:p-6">
+              <section className="space-y-4">
                 <div className="pb-3 border-b border-[#E5EAE5]">
                   <div className="flex items-start gap-3">
                     <div className="p-2 sm:p-2.5 rounded-xl bg-[#FEE2E2] text-[#B91C1C] shadow-2xs shrink-0 mt-0.5">
-                      <Clock className="w-5 h-5" />
+                      <Clock className="w-5 h-5 text-[#B91C1C]" />
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -512,11 +498,11 @@ export default function FreeGamesPage() {
                           Ending Soon
                         </h2>
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] whitespace-nowrap shrink-0">
-                          {endingSoonList.length} Expiring
+                          {endingSoonList.length} Ending Soon
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#68736B] leading-relaxed">
-                        These limited-time promotions end soon - grab them before they return to regular price!
+                        Expiring within 48 hours &mdash; claim them now before the offer disappears.
                       </p>
                     </div>
                   </div>
@@ -527,7 +513,7 @@ export default function FreeGamesPage() {
 
             {/* Section D: Upcoming Giveaways */}
             {upcomingList.length > 0 && (
-              <section className="space-y-5 rounded-3xl border border-[#E4EAE3] bg-white/75 p-4 shadow-[0_8px_24px_rgba(23,33,27,0.035)] sm:p-6">
+              <section className="space-y-4">
                 <div className="pb-3 border-b border-[#E5EAE5]">
                   <div className="flex items-start gap-3">
                     <div className="p-2 sm:p-2.5 rounded-xl bg-[#FEF3C7] text-[#B45309] shadow-2xs shrink-0 mt-0.5">
