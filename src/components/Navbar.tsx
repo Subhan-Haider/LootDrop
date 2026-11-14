@@ -34,21 +34,21 @@ export function Navbar({ lastUpdated, onRefresh, isRefreshing = false }: NavbarP
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-[#E4EAE3] bg-white/90 backdrop-blur-xl shadow-[0_2px_16px_rgba(23,33,27,0.04)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-emerald-400 p-0.5 shadow-md shadow-cyan-500/20 group-hover:scale-105 transition-transform">
-              <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
-                <Gamepad2 className="w-5 h-5 text-cyan-400 group-hover:text-emerald-400 transition-colors" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-green-400 p-0.5 shadow-md shadow-emerald-900/10 group-hover:scale-105 transition-transform">
+              <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center">
+                <Gamepad2 className="w-5 h-5 text-emerald-700 group-hover:text-green-500 transition-colors" />
               </div>
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
+              <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-emerald-800 via-emerald-700 to-green-600 bg-clip-text text-transparent">
                 LootOps
               </span>
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold -mt-1">
+              <span className="text-[10px] uppercase tracking-wider text-[#758078] font-semibold -mt-1">
                 PC Freebies & Deals
               </span>
             </div>
@@ -64,11 +64,11 @@ export function Navbar({ lastUpdated, onRefresh, isRefreshing = false }: NavbarP
                   key={link.href}
                   href={link.href}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all ${isActive
-                      ? 'bg-slate-800/90 text-cyan-400 shadow-sm border border-slate-700/60'
-                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-900/60'
+                      ? 'bg-[#E8F7ED] text-[#166534] shadow-sm border border-[#D5EFDE]'
+                      : 'text-[#68736B] hover:text-[#17211B] hover:bg-[#F6F8F5]'
                     }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#15803D]' : 'text-[#89938B]'}`} />
                   <span>{link.name}</span>
                 </Link>
               );
@@ -81,11 +81,11 @@ export function Navbar({ lastUpdated, onRefresh, isRefreshing = false }: NavbarP
             <button
               onClick={toggleCurrency}
               type="button"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border border-slate-800 text-slate-300 hover:text-cyan-400 hover:border-slate-700 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-[#E4EAE3] text-[#526056] hover:text-[#15803D] hover:border-[#B8D9C1] transition-colors"
               title="Click to toggle between USD and CAD pricing"
             >
-              <span className="text-slate-400">Currency:</span>
-              <span className="text-cyan-400">{currency}</span>
+              <span className="text-[#89938B]">Currency:</span>
+              <span className="text-[#15803D]">{currency}</span>
             </button>
 
             {/* Refresh Button */}
@@ -93,11 +93,11 @@ export function Navbar({ lastUpdated, onRefresh, isRefreshing = false }: NavbarP
               <button
                 onClick={onRefresh}
                 disabled={isRefreshing}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-[#E4EAE3] text-[#758078] hover:text-[#17211B] hover:border-[#CBD6CC] transition-colors disabled:opacity-50"
                 title={`Last updated at ${lastUpdated ? new Date(lastUpdated).toLocaleTimeString() : 'now'}. Click to refresh.`}
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-cyan-400' : ''}`} />
-                <span className="hidden lg:inline text-[11px] text-slate-400">
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#15803D]' : ''}`} />
+                <span className="hidden lg:inline text-[11px] text-[#758078]">
                   {isRefreshing ? 'Updating...' : `Updated ${formatLastUpdated(lastUpdated)}`}
                 </span>
               </button>
@@ -108,14 +108,14 @@ export function Navbar({ lastUpdated, onRefresh, isRefreshing = false }: NavbarP
           <div className="flex md:hidden items-center gap-2">
             <button
               onClick={toggleCurrency}
-              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-900 border border-slate-800 text-cyan-400"
+              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-white border border-[#E4EAE3] text-[#15803D]"
             >
               {currency}
             </button>
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-900 focus:outline-none"
+              className="p-2 rounded-lg text-[#758078] hover:text-[#17211B] hover:bg-[#F6F8F5] focus:outline-none"
               aria-label="Toggle Navigation Menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -126,7 +126,7 @@ export function Navbar({ lastUpdated, onRefresh, isRefreshing = false }: NavbarP
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-800 bg-slate-950/95 backdrop-blur-xl px-4 pt-3 pb-4 space-y-2">
+        <div className="md:hidden border-t border-[#E4EAE3] bg-white/95 backdrop-blur-xl px-4 pt-3 pb-4 space-y-2 shadow-lg">
           {navLinks.map(link => {
             const isActive = pathname === link.href;
             const Icon = link.icon;
@@ -136,17 +136,17 @@ export function Navbar({ lastUpdated, onRefresh, isRefreshing = false }: NavbarP
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-all ${isActive
-                    ? 'bg-slate-800 text-cyan-400'
-                    : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                      ? 'bg-[#E8F7ED] text-[#166534]'
+                      : 'text-[#68736B] hover:bg-[#F6F8F5] hover:text-[#17211B]'
                   }`}
               >
-                <Icon className={`w-5 h-5 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
+                <Icon className={`w-5 h-5 ${isActive ? 'text-[#15803D]' : 'text-[#89938B]'}`} />
                 <span>{link.name}</span>
               </Link>
             );
           })}
 
-          <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <div className="pt-2 border-t border-[#E4EAE3] flex items-center justify-between text-xs text-[#758078]">
             <span>Last updated: {formatLastUpdated(lastUpdated)}</span>
             {onRefresh && (
               <button
@@ -155,7 +155,7 @@ export function Navbar({ lastUpdated, onRefresh, isRefreshing = false }: NavbarP
                   setMobileMenuOpen(false);
                 }}
                 disabled={isRefreshing}
-                className="flex items-center gap-1 text-cyan-400 font-semibold"
+                className="flex items-center gap-1 text-[#15803D] font-semibold"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
                 <span>Refresh Now</span>

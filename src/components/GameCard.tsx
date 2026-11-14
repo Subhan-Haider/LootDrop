@@ -107,29 +107,29 @@ export function GameCard({ game }: GameCardProps) {
 
   return (
 
-    <article className="flex flex-col rounded-lg bg-white border border-[#E5EAE5] shadow-xs hover:border-[#CBD5E1] hover:shadow-sm transition-all overflow-hidden h-full">
+    <article className="group flex flex-col rounded-2xl bg-white border border-[#E4EAE3] shadow-[0_1px_3px_rgba(23,33,27,0.05)] hover:-translate-y-1 hover:border-[#C5DCCB] hover:shadow-[0_14px_32px_rgba(23,33,27,0.10)] transition-all duration-200 overflow-hidden h-full">
 
       {/* 1. Game Cover Image */}
 
-      <div className="relative aspect-[16/9] w-full bg-[#111A13] overflow-hidden">
+      <div className="relative aspect-[16/9] w-full bg-[#EFF3EF] overflow-hidden">
 
         {hasFailed || !imgSrc ? (
 
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1B2F22] via-[#142319] to-[#0D1811] text-[#E5EAE5] p-4 text-center select-none">
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#F4F8F4] via-[#EAF3EC] to-[#F7F9F7] text-[#526056] p-4 text-center select-none">
 
-            <div className="p-2.5 rounded-full bg-[#22C55E]/15 border border-[#22C55E]/30 mb-2">
+            <div className="p-2.5 rounded-full bg-white border border-[#D5E6D9] mb-2 shadow-sm">
 
-              <Gamepad2 className="w-6 h-6 text-[#22C55E]" />
+              <Gamepad2 className="w-6 h-6 text-[#15803D]" />
 
             </div>
 
-            <span className="text-xs font-bold text-white line-clamp-2 px-2 tracking-wide">
+            <span className="text-xs font-bold text-[#17211B] line-clamp-2 px-2 tracking-wide">
 
               {game.title}
 
             </span>
 
-            <span className="text-[10px] text-[#A3B8A8] mt-1 uppercase font-semibold tracking-wider">
+            <span className="text-[10px] text-[#758078] mt-1 uppercase font-semibold tracking-wider">
 
               {game.storeName}
 

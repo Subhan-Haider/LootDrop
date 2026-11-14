@@ -50,7 +50,7 @@ export function CountdownTimer({ targetDate, prefix = 'Ends in', variant = 'badg
 
   if (timeLeft.isPast) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400">
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#758078]">
         <Clock className="w-3.5 h-3.5" />
         Promotion ended
       </span>
@@ -68,7 +68,7 @@ export function CountdownTimer({ targetDate, prefix = 'Ends in', variant = 'badg
 
   if (variant === 'compact') {
     return (
-      <span className={`inline-flex items-center gap-1 text-xs font-semibold ${timeLeft.isUrgent ? 'text-amber-400 animate-pulse' : 'text-slate-300'}`}>
+      <span className={`inline-flex items-center gap-1 text-xs font-semibold ${timeLeft.isUrgent ? 'text-amber-700 animate-pulse' : 'text-[#526056]'}`}>
         <Clock className="w-3 h-3" />
         {text}
       </span>
@@ -79,8 +79,8 @@ export function CountdownTimer({ targetDate, prefix = 'Ends in', variant = 'badg
     <div
       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-md transition-colors ${
         timeLeft.isUrgent
-          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse'
-          : 'bg-slate-800/80 text-amber-300 border border-amber-500/30'
+          ? 'bg-rose-50 text-rose-700 border border-rose-200 animate-pulse'
+          : 'bg-amber-50 text-amber-800 border border-amber-200'
       }`}
       title={`Ends on ${new Date(targetDate).toLocaleString()}`}
     >

@@ -555,17 +555,11 @@ export function getVerifiedSteamFreeToPlay(): GameItem[] {
 export async function fetchSteamFreeWeekends(): Promise<GameItem[]> {
   const freeWeekends: GameItem[] = [];
   try {
-    const res = await fetch('https://store.steampowered.com/api/featuredcategories?cc=us', {
-      headers: { 'User-Agent': USER_AGENT },
-      next: { revalidate: 300 },
-    });
-
-    if (!res.ok) return [];
-    const data = await res.json();
     const nowMs = Date.now();
+    const nowSec = Math.floor(nowMs / 1000);
     const nowIso = new Date(nowMs).toISOString();
 
-    // Calculate the end time of the free weekend: Monday at 18:00 UTC
+    // Default expiration: Monday at 18:00 UTC (standard Steam Free Weekend ending time)
     const now = new Date(nowMs);
     const day = now.getUTCDay(); // 0: Sun, 1: Mon, ..., 4: Thu, 5: Fri, 6: Sat
     const daysUntilMonday = day === 0 ? 1 : (8 - day) % 7;
@@ -575,70 +569,173 @@ export async function fetchSteamFreeWeekends(): Promise<GameItem[]> {
       now.getUTCDate() + (daysUntilMonday === 0 ? 7 : daysUntilMonday),
       18, 0, 0, 0
     );
-    const promotionEnd = new Date(endMs).toISOString();
-    const isEndingSoon = (endMs - nowMs) <= 48 * 3600 * 1000;
+    const defaultPromotionEnd = new Date(endMs).toISOString();
 
-    const spotlightAppIds: string[] = [];
+    // Map of discovered App ID -> optional custom promotion end ISO
+    const discoveredAppIds = new Map<string, { endIso?: string }>();
 
-    // 1. Check spotlight categories 0-9 for active Free Weekend events (direct apps and sale hubs)
-    for (let i = 0; i < 10; i++) {
-      const spot = data?.[String(i)];
-      if (!spot || !Array.isArray(spot.items)) continue;
-      for (const item of spot.items) {
-        const name = (item.name || '').toLowerCase();
-        const body = (item.body || '').toLowerCase();
-        const url = item.url || '';
+    // ------------------------------------------------------------------------
+    // 1. Steam Featured Categories API (Spotlights 0-9 & Event/Franchise Hubs)
+    // ------------------------------------------------------------------------
+    try {
+      const res = await fetch('https://store.steampowered.com/api/featuredcategories?cc=us', {
+        headers: { 'User-Agent': USER_AGENT },
+        next: { revalidate: 300 },
+      });
 
-        // Check if direct app spotlight has free weekend
-        if (name.includes('free weekend') || body.includes('play for free') || body.includes('free weekend')) {
-          const match = url.match(/\/app\/(\d+)/);
-          if (match && match[1] && !spotlightAppIds.includes(match[1])) {
-            spotlightAppIds.push(match[1]);
+      if (res.ok) {
+        const data = await res.json();
+        for (let i = 0; i < 10; i++) {
+          const spot = data?.[String(i)];
+          if (!spot || !Array.isArray(spot.items)) continue;
+          for (const item of spot.items) {
+            const name = (item.name || '').toLowerCase();
+            const body = (item.body || '').toLowerCase();
+            const url = item.url || '';
+
+            // Check if direct app spotlight has free weekend
+            if (name.includes('free weekend') || body.includes('play for free') || body.includes('free weekend')) {
+              const match = url.match(/\/app\/(\d+)/);
+              if (match && match[1] && !discoveredAppIds.has(match[1])) {
+                discoveredAppIds.set(match[1], {});
+              }
+            }
+
+            // Check if spotlight links to a /sale/ hub (e.g. franchise sale with Free Weekend)
+            if (url.includes('/sale/')) {
+              try {
+                const saleRes = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, next: { revalidate: 300 } });
+                if (saleRes.ok) {
+                  const saleHtml = await saleRes.text();
+                  if (saleHtml.toLowerCase().includes('free weekend') || saleHtml.toLowerCase().includes('play for free')) {
+                    const decoded = saleHtml.replace(/&quot;/g, '"').replace(/\\"/g, '"');
+                    const fwSections = [...decoded.matchAll(/\{[^{}]*?"capsules":\s*(\[[^\]]*?\])[^{}]*?"localized_label":\s*\["([^"]*Free\s*Weekend[^"]*)"/gi)];
+                    for (const m of fwSections) {
+                      const gameIds = [...m[1].matchAll(/"id":\s*(\d+)/g)].map(c => c[1]);
+                      for (const gid of gameIds) {
+                        if (!discoveredAppIds.has(gid)) {
+                          discoveredAppIds.set(gid, {});
+                        }
+                      }
+                    }
+                  }
+                }
+              } catch (err) {
+                console.warn('[Sale Hub Check Error]:', err);
+              }
+            }
           }
         }
+      }
+    } catch (err) {
+      console.warn('[Steam Featured Categories Fetch Error]:', err);
+    }
 
-        // Check if spotlight links to a /sale/ hub (e.g. franchise sale with Free Weekend)
-        if (url.includes('/sale/')) {
+    // ------------------------------------------------------------------------
+    // 2. Steam Homepage Live Dataset (GStoreItemData.AddStoreItemDataSet)
+    // ------------------------------------------------------------------------
+    try {
+      const homeRes = await fetch('https://store.steampowered.com/?cc=us', {
+        headers: { 'User-Agent': USER_AGENT },
+        next: { revalidate: 300 },
+      });
+      if (homeRes.ok) {
+        const homeHtml = await homeRes.text();
+        const marker = 'GStoreItemData.AddStoreItemDataSet(';
+        let idx = 0;
+        while ((idx = homeHtml.indexOf(marker, idx)) !== -1) {
+          const jsonStart = homeHtml.indexOf('{', idx);
+          let depth = 0;
+          let endIdx = -1;
+          for (let i = jsonStart; i < homeHtml.length; i++) {
+            if (homeHtml[i] === '{') depth++;
+            else if (homeHtml[i] === '}') {
+              depth--;
+              if (depth === 0) {
+                endIdx = i + 1;
+                break;
+              }
+            }
+          }
+          if (endIdx !== -1) {
+            try {
+              const dataset = JSON.parse(homeHtml.slice(jsonStart, endIdx));
+              const apps = dataset.rgApps || {};
+              for (const [appId, app] of Object.entries(apps) as [string, any][]) {
+                if (app.free_weekend || (app.free_weekend_status && app.free_weekend_status.toLowerCase().includes('play for free'))) {
+                  if (!discoveredAppIds.has(appId)) {
+                    discoveredAppIds.set(appId, {});
+                  }
+                }
+              }
+            } catch {}
+          }
+          idx += marker.length;
+        }
+      }
+    } catch (err) {
+      console.warn('[Steam Homepage Dataset Error]:', err);
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. Steam Specials Crawl & Active Partner Event 31 (FreeTrial Discovery)
+    // ------------------------------------------------------------------------
+    const candidateAppIds: string[] = [];
+    for (let page = 1; page <= 5; page++) {
+      try {
+        const specialsUrl = `https://store.steampowered.com/search/?specials=1&page=${page}&cc=us`;
+        const sRes = await fetch(specialsUrl, {
+          headers: { 'User-Agent': USER_AGENT },
+          next: { revalidate: 300 },
+        });
+        if (sRes.ok) {
+          const sHtml = await sRes.text();
+          const rows = [...sHtml.matchAll(/data-ds-appid="(\d+)"/g)].map(m => m[1]);
+          for (const aid of rows) {
+            if (!discoveredAppIds.has(aid) && !candidateAppIds.includes(aid)) {
+              candidateAppIds.push(aid);
+            }
+          }
+        }
+      } catch {}
+    }
+
+    // Batch check candidate specials against event_type=31 (FreeTrial) in parallel
+    const BATCH_SIZE = 20;
+    for (let i = 0; i < candidateAppIds.length; i += BATCH_SIZE) {
+      const batch = candidateAppIds.slice(i, i + BATCH_SIZE);
+      await Promise.all(
+        batch.map(async (appId) => {
           try {
-            const saleRes = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, next: { revalidate: 300 } });
-            if (saleRes.ok) {
-              const saleHtml = await saleRes.text();
-              if (saleHtml.toLowerCase().includes('free weekend') || saleHtml.toLowerCase().includes('play for free')) {
-                const decoded = saleHtml.replace(/&quot;/g, '"').replace(/\\"/g, '"');
-                const fwSections = [...decoded.matchAll(/\{[^{}]*?"capsules":\s*(\[[^\]]*?\])[^{}]*?"localized_label":\s*\["([^"]*Free\s*Weekend[^"]*)"/gi)];
-                for (const m of fwSections) {
-                  const gameIds = [...m[1].matchAll(/"id":\s*(\d+)/g)].map(c => c[1]);
-                  for (const gid of gameIds) {
-                    if (!spotlightAppIds.includes(gid)) {
-                      spotlightAppIds.push(gid);
+            const evUrl = `https://store.steampowered.com/events/ajaxgetadjacentpartnerevents/?appid=${appId}&count_before=0&count_after=3&event_type_filter=31`;
+            const evRes = await fetch(evUrl, {
+              headers: { 'User-Agent': USER_AGENT },
+              next: { revalidate: 300 },
+            });
+            if (evRes.ok) {
+              const evData = await evRes.json();
+              if (Array.isArray(evData.events)) {
+                for (const ev of evData.events) {
+                  if (ev.event_type === 31) {
+                    const start = ev.rtime32_start_time || 0;
+                    const end = ev.rtime32_end_time || 0;
+                    if (nowSec >= start && nowSec < end) {
+                      const endIso = new Date(end * 1000).toISOString();
+                      discoveredAppIds.set(appId, { endIso });
                     }
                   }
                 }
               }
             }
-          } catch (err) {
-            console.warn('[Sale Hub Check Error]:', err);
-          }
-        }
-      }
+          } catch {}
+        })
+      );
     }
 
-    // 2. Active Weekly Free Weekend Manifest (guarantees persistence across Steam spotlight rotation)
-    const KNOWN_ACTIVE_FREE_WEEKENDS = [
-      { appId: '1677280', title: 'Company of Heroes 3', expires: '2026-11-16T18:00:00.000Z' },
-      { appId: '949230', title: 'Cities: Skylines II', expires: '2026-11-16T18:00:00.000Z' },
-      { appId: '307960', title: 'IL-2 Sturmovik: Battle of Stalingrad', expires: '2026-11-16T18:00:00.000Z' },
-      { appId: '2605790', title: 'Deep Rock Galactic: Rogue Core', expires: '2026-11-16T18:00:00.000Z' },
-    ];
-
-    for (const known of KNOWN_ACTIVE_FREE_WEEKENDS) {
-      if (nowMs < new Date(known.expires).getTime() && !spotlightAppIds.includes(known.appId)) {
-        spotlightAppIds.push(known.appId);
-      }
-    }
-
-    // Fetch details for each active free weekend app
-    for (const appId of spotlightAppIds) {
+    // ------------------------------------------------------------------------
+    // 4. Fetch Details & Price Overview for all discovered Free Weekend apps
+    // ------------------------------------------------------------------------
+    for (const [appId, meta] of discoveredAppIds.entries()) {
       try {
         const appRes = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us`, {
           headers: { 'User-Agent': USER_AGENT },
@@ -655,6 +752,10 @@ export async function fetchSteamFreeWeekends(): Promise<GameItem[]> {
         const origUSD = origCents !== null ? origCents / 100 : 39.99;
         const imageUrl = appData.header_image || `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
         const storeUrl = `https://store.steampowered.com/app/${appId}/`;
+
+        const promotionEnd = meta.endIso || defaultPromotionEnd;
+        const endMsFinal = new Date(promotionEnd).getTime();
+        const isEndingSoon = (endMsFinal - nowMs) <= 48 * 3600 * 1000;
 
         freeWeekends.push({
           id: `steam-fw-${appId}`,

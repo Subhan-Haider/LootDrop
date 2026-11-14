@@ -292,7 +292,7 @@ export default function RootLayout({
 
       </head>
 
-      <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#F8FAF8] text-[#17211B]">
+      <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#F6F8F5] text-[#17211B]">
 
         <CurrencyProvider>
 
