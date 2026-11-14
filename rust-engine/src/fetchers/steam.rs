@@ -135,6 +135,7 @@ pub async fn fetch_steam_free_weekends(client: &reqwest::Client) -> Result<Vec<G
     let known_active = [
         ("1677280", "2026-11-16T18:00:00Z"),
         ("949230", "2026-11-16T18:00:00Z"),
+        ("307960", "2026-11-16T18:00:00Z"),
         ("2605790", "2026-11-16T18:00:00Z"),
     ];
 

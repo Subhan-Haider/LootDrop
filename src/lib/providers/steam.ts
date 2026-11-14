@@ -627,6 +627,7 @@ export async function fetchSteamFreeWeekends(): Promise<GameItem[]> {
     const KNOWN_ACTIVE_FREE_WEEKENDS = [
       { appId: '1677280', title: 'Company of Heroes 3', expires: '2026-11-16T18:00:00.000Z' },
       { appId: '949230', title: 'Cities: Skylines II', expires: '2026-11-16T18:00:00.000Z' },
+      { appId: '307960', title: 'IL-2 Sturmovik: Battle of Stalingrad', expires: '2026-11-16T18:00:00.000Z' },
       { appId: '2605790', title: 'Deep Rock Galactic: Rogue Core', expires: '2026-11-16T18:00:00.000Z' },
     ];
 
