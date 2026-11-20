@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { GamesDataResponse } from '@/types/game';
+import { withEpicProductPage } from '@/lib/epic-store-url';
 
 let cachedResponse: GamesDataResponse | null = null;
 
-function purgeClientExpiredItems(response: GamesDataResponse): GamesDataResponse {
+function sanitizeClientGames(response: GamesDataResponse): GamesDataResponse {
   const now = Date.now();
   const validItems = response.items.filter(item => {
     if (item.isGiveaway && item.promotionEnd) {
@@ -13,8 +14,9 @@ function purgeClientExpiredItems(response: GamesDataResponse): GamesDataResponse
       if (!isNaN(end) && now >= end) return false;
     }
     return true;
-  });
-  if (validItems.length === response.items.length) {
+  }).flatMap(withEpicProductPage);
+  if (validItems.length === response.items.length &&
+      validItems.every((item, index) => item === response.items[index])) {
     return response;
   }
   return {
@@ -33,7 +35,7 @@ if (typeof window !== 'undefined' && !cachedResponse) {
     if (raw && ageMs < 5 * 60 * 1000) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-        cachedResponse = purgeClientExpiredItems(parsed);
+        cachedResponse = sanitizeClientGames(parsed);
       }
     } else {
       sessionStorage.removeItem('lootops_games_cache');
@@ -46,7 +48,7 @@ if (typeof window !== 'undefined' && !cachedResponse) {
 
 export function useGamesData(initialData?: GamesDataResponse) {
   if (initialData && !cachedResponse) {
-    cachedResponse = initialData;
+    cachedResponse = sanitizeClientGames(initialData);
   }
   const [data, setData] = useState<GamesDataResponse | null>(cachedResponse || initialData || null);
   const [loading, setLoading] = useState<boolean>(!cachedResponse && !initialData);
@@ -68,7 +70,7 @@ export function useGamesData(initialData?: GamesDataResponse) {
         throw new Error(`Failed to load data (HTTP ${res.status})`);
       }
       const json: GamesDataResponse = await res.json();
-      const cleaned = purgeClientExpiredItems(json);
+      const cleaned = sanitizeClientGames(json);
       cachedResponse = cleaned;
       try {
         sessionStorage.setItem('lootops_games_cache', JSON.stringify(cleaned));

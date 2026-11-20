@@ -81,7 +81,8 @@ describe('Permanent Expiration Guard Tests', () => {
     const root = path.resolve(__dirname, '..');
     const hookCode = fs.readFileSync(path.join(root, 'src/lib/hooks/useGamesData.ts'), 'utf-8');
 
-    expect(hookCode).toContain('purgeClientExpiredItems');
+    expect(hookCode).toContain('sanitizeClientGames');
+    expect(hookCode).toContain('.flatMap(withEpicProductPage)');
     expect(hookCode).toContain('lootops_games_cache_time');
     expect(hookCode).toContain('5 * 60 * 1000');
   });
