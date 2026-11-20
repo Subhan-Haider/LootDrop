@@ -8,6 +8,7 @@ import { normalizeAndAggregateGames } from './normalize';
 import { deduplicateGames } from './deduplicate';
 import { notifyOfficialFreeGames } from './discord';
 import { notifyOfficialFreeGamesToReddit } from './reddit';
+import { withEpicProductPage } from './epic-store-url';
 
 interface CacheStorage {
   data: GamesDataResponse | null;
@@ -76,7 +77,7 @@ function recheckCachedExpirations(cachedResponse: GamesDataResponse): GamesDataR
       }
     }
 
-    validItems.push(item);
+    validItems.push(...withEpicProductPage(item));
   }
 
   // Always enforce universal deduplication on cached items

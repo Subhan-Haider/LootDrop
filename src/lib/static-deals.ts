@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { GamesDataResponse, GameItem } from '@/types/game';
 import { deduplicateGames } from '@/lib/deduplicate';
+import { withEpicProductPage } from '@/lib/epic-store-url';
 
 export function getStaticInitialData(): GamesDataResponse | undefined {
   try {
@@ -10,7 +11,7 @@ export function getStaticInitialData(): GamesDataResponse | undefined {
       const raw = fs.readFileSync(filePath, 'utf-8');
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-        const items: GameItem[] = deduplicateGames(parsed.items);
+        const items: GameItem[] = deduplicateGames(parsed.items.flatMap(withEpicProductPage));
         return {
           lastUpdated: parsed.lastUpdated || '2026-11-05T00:00:00.000Z',
           cached: true,

@@ -8,7 +8,10 @@ export const EpicOfferSchema = z.object({
   urlSlug: z.string().nullable().optional(),
   offerMappings: z
     .array(z.object({ pageSlug: z.string(), pageType: z.string() }))
-    .optional(),
+    .nullish(),
+  catalogNs: z.object({
+    mappings: z.array(z.object({ pageSlug: z.string() })).nullish(),
+  }).nullish(),
   keyImages: z
     .array(z.object({ type: z.string(), url: z.string() }))
     .optional(),

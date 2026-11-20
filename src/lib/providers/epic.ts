@@ -2,6 +2,7 @@ import { GameItem } from '@/types/game';
 import { EpicOfferSchema, safeParseJson } from '@/lib/validation';
 import { calculateDealScore } from '@/lib/scoring';
 import { getCanonicalBaseTitle } from '@/lib/deduplicate';
+import { directEpicProductUrl, epicProductUrl, knownEpicProductUrl } from '@/lib/epic-store-url';
 
 const USER_AGENT = 'LootOpsApp/1.0 (hello@subhanh.com)';
 
@@ -74,14 +75,14 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
       }
 
       // Store page URL
-      const slug =
-        parsed.offerMappings?.[0]?.pageSlug ||
-        parsed.productSlug ||
-        parsed.urlSlug ||
-        '';
-      const storeUrl = slug
-        ? `https://store.epicgames.com/p/${slug}`
-        : 'https://store.epicgames.com/free-games';
+      const storeUrl = knownEpicProductUrl(title) ?? [
+        ...(parsed.offerMappings ?? []).map(mapping => mapping.pageSlug),
+        ...(parsed.catalogNs?.mappings ?? []).map(mapping => mapping.pageSlug),
+        parsed.productSlug,
+        parsed.urlSlug,
+      ].map(epicProductUrl).find(Boolean);
+      if (!storeUrl) continue;
+      const slug = storeUrl.split('/').pop();
 
       // Flatten all promotional offer groups
       const promoGroups = parsed.promotions?.promotionalOffers || [];
@@ -348,14 +349,15 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
             console.log(`[Epic Filter] Excluding duplicate/pack giveaway: "${cleanTitle}" as it is already covered by an official Epic giveaway`);
             continue;
           }
-          seenTitles.add(canonicalTitle);
 
           const worth = parseFloat(g.worth?.replace(/[^0-9.]/g, '') || '0') || 9.99;
           const isEndingSoon = g.end_date && g.end_date !== 'N/A'
             ? (new Date(g.end_date).getTime() - nowMs <= 48 * 3600 * 1000)
             : false;
 
-          let storeUrl = g.open_giveaway_url || g.open_giveaway || 'https://store.epicgames.com/free-games';
+          let storeUrl = knownEpicProductUrl(cleanTitle)
+            ?? directEpicProductUrl(g.open_giveaway_url)
+            ?? directEpicProductUrl(g.open_giveaway);
           let storeName: 'Epic Games Store' | 'Other' = 'Epic Games Store';
 
           // Separate third-party keys/DLC (e.g. Alienware Arena packs) from direct official store games
@@ -388,9 +390,9 @@ export async function fetchEpicPromotions(): Promise<{ giveaways: GameItem[]; up
             storeUrl = 'https://store.epicgames.com/p/dimond-hunt-03a766';
           } else if (lower.includes('gethigh')) {
             storeUrl = 'https://store.epicgames.com/p/gethighexe-c83d1f';
-          } else if (!storeUrl.startsWith('https://store.epicgames.com')) {
-            storeUrl = 'https://store.epicgames.com/free-games';
           }
+          if (!storeUrl) continue;
+          seenTitles.add(canonicalTitle);
 
           giveaways.push({
             id: `epic-gp-${g.id}`,
