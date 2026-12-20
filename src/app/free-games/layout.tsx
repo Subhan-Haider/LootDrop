@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Free PC Games & Limited-Time Giveaways | LootOps',
+  title: 'Free PC Games & Giveaways | LootOps',
   description:
     'Claim 100% free PC games, limited-time giveaways, and promotional keys from Epic Games Store, Steam, and verified platforms. Keep forever with zero cost.',
   keywords: [
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     canonical: '/free-games',
   },
   openGraph: {
-    title: 'Free PC Games & Limited-Time Giveaways | LootOps',
+    title: 'Free PC Games & Giveaways | LootOps',
     description:
       'Claim 100% free PC games, limited-time giveaways, and promotional keys from Epic Games Store, Steam, and verified platforms.',
     url: 'https://www.lootops.me/free-games',

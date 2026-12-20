@@ -26,7 +26,7 @@ describe('HTTP to HTTPS Redirection Proxy', () => {
 
     const res = proxy(req);
     expect(res.status).toBe(301);
-    expect(res.headers.get('location')).toBe('https://lootops.me/deals');
+    expect(res.headers.get('location')).toBe('https://www.lootops.me/deals');
   });
 
   it('allows HTTPS requests through without redirecting', () => {

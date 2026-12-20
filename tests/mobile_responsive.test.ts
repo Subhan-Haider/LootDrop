@@ -55,14 +55,14 @@ describe('Mobile-First Responsive Design Requirements', () => {
   });
 
   it('enforces horizontally scrollable category tabs with 44px tap targets in Free Games', () => {
-    const freeGames = fs.readFileSync(path.join(root, 'src/app/free-games/page.tsx'), 'utf8');
+    const freeGames = fs.readFileSync(path.join(root, 'src/components/FreeGamesPageClient.tsx'), 'utf8');
     expect(freeGames).toContain('overflow-x-auto');
     expect(freeGames).toContain('no-scrollbar');
     expect(freeGames).toContain('min-h-[44px]');
   });
 
   it('prevents Free Games section count badges from splitting or wrapping onto multiple lines', () => {
-    const freeGames = fs.readFileSync(path.join(root, 'src/app/free-games/page.tsx'), 'utf8');
+    const freeGames = fs.readFileSync(path.join(root, 'src/components/FreeGamesPageClient.tsx'), 'utf8');
     expect(freeGames).toContain('{directFreeToKeepList.length} Active');
     expect(freeGames).toContain('{otherClaimsList.length} Available');
     expect(freeGames).toContain('whitespace-nowrap shrink-0');
