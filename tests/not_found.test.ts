@@ -18,21 +18,13 @@ describe('404 Page (Loot Not Found) Implementation', () => {
     expect(content).toContain('follow: false');
   });
 
-  it('contains header, footer, and gaming-themed 404 headings', () => {
+  it('shows the error, gift and a single route home', () => {
     const content = fs.readFileSync(notFoundPath, 'utf8');
-    expect(content).toContain('<Header />');
-    expect(content).toContain('<Footer />');
+    expect(content).toContain('<h1');
     expect(content).toContain('Loot Not Found');
-    expect(content).toContain('Quest Objective Missing');
-    expect(content).toContain('404');
-  });
-
-  it('links to core destinations: home and free games with accessible 44px+ touch targets', () => {
-    const content = fs.readFileSync(notFoundPath, 'utf8');
+    expect(content).toContain('<LootMatch />');
+    expect(content.match(/<Link /g)).toHaveLength(1);
     expect(content).toContain('href="/"');
-    expect(content).toContain('href="/free-games"');
-    expect(content).toContain('Return to Home Base');
-    expect(content).toContain('Claim Free Games');
     expect(content).toContain('min-h-[44px]');
   });
 

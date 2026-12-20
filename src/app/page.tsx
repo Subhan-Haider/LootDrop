@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import HomePageClient from '@/components/HomePageClient';
 import { BrowserExtensionsSection } from '@/components/BrowserExtensions';
@@ -51,6 +52,10 @@ export default function HomePage() {
         />
       )}
       <HomePageClient initialData={initialData}>
+        <nav className="mx-auto max-w-7xl px-4 py-6 flex flex-wrap gap-4 underline" aria-label="Game guides">
+          <Link href="/best-free-pc-games">Best free PC games</Link>
+          <Link href="/free-steam-games">Free Steam games</Link>
+        </nav>
         <BrowserExtensionsSection />
       </HomePageClient>
     </>

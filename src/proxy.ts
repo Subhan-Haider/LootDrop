@@ -19,6 +19,9 @@ export function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isStaticAsset = /\.(png|jpg|jpeg|gif|webp|svg|ico|css|js|woff|woff2|ttf|eot)$/i.test(pathname);
+  if (hostname === 'lootops.me') {
+    return NextResponse.redirect(new URL(pathname + request.nextUrl.search, 'https://www.lootops.me'), 301);
+  }
   if (isStaticAsset) {
     return NextResponse.next();
   }

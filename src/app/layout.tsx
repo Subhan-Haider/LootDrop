@@ -48,7 +48,7 @@ export const metadata: Metadata = {
 
   authors: [{ name: 'S. Tech Studio' }, { name: 'LootOps' }],
 
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.lootops.me'),
+  metadataBase: new URL('https://www.lootops.me'),
 
   alternates: {
 

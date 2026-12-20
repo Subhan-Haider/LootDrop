@@ -47,10 +47,10 @@ if (typeof window !== 'undefined' && !cachedResponse) {
 }
 
 export function useGamesData(initialData?: GamesDataResponse) {
-  if (initialData && !cachedResponse) {
+  if (typeof window !== 'undefined' && initialData && !cachedResponse) {
     cachedResponse = sanitizeClientGames(initialData);
   }
-  const [data, setData] = useState<GamesDataResponse | null>(cachedResponse || initialData || null);
+  const [data, setData] = useState<GamesDataResponse | null>(initialData || cachedResponse || null);
   const [loading, setLoading] = useState<boolean>(!cachedResponse && !initialData);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
