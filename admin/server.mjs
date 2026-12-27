@@ -67,23 +67,20 @@ function readEmail(form) {
   return email;
 }
 
-export function createAdminServer({ adminUrl, siteUrl, bridgeKey }) {
+export function createAdminServer({ adminUrl, siteUrl }) {
   const adminOrigin = origin(adminUrl);
   const webhookEndpoint = origin(siteUrl) + '/api/admin/webhooks';
   const secure = adminOrigin.startsWith('https:');
-  if (!bridgeKey || bridgeKey.length < 32) {
-    throw new Error('Set LOOTOPS_WEBHOOK_ADMIN_KEY to the same secret on both servers (at least 32 characters).');
+  function webhooks(token, method, body) {
+    return requestJson(webhookEndpoint, { method, body, headers: { Authorization: 'Bearer ' + token } });
   }
 
-  function webhooks(method, body) {
-    return requestJson(webhookEndpoint, { method, body, headers: { 'x-lootops-webhook-admin-key': bridgeKey } });
-  }
-
-  async function renderDashboard(response, profile, message, status = 200) {
+  async function renderDashboard(response, token, profile, message, status = 200) {
     let data;
     try {
-      data = await webhooks('GET');
-    } catch {
+      data = await webhooks(token, 'GET');
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) throw error;
       message ||= 'Could not load webhooks from the main LootOps server.';
       if (status === 200) status = 503;
     }
@@ -155,7 +152,7 @@ export function createAdminServer({ adminUrl, siteUrl, bridgeKey }) {
     const profile = await getAdmin(token);
     if (method === 'GET') {
       const key = url.searchParams.get('notice');
-      return renderDashboard(response, profile, Object.hasOwn(notices, key) ? notices[key] : '');
+      return renderDashboard(response, token, profile, Object.hasOwn(notices, key) ? notices[key] : '');
     }
 
     const form = await readForm(request);
@@ -171,17 +168,17 @@ export function createAdminServer({ adminUrl, siteUrl, bridgeKey }) {
         return redirect(response, '/?notice=profile-saved');
       }
       if (page === '/webhooks/add') {
-        await webhooks('POST', { webhookUrl: form.get('webhookUrl') });
+        await webhooks(token, 'POST', { webhookUrl: form.get('webhookUrl') });
         return redirect(response, '/?notice=webhook-added');
       }
-      await webhooks('DELETE', { id: form.get('id') });
+      await webhooks(token, 'DELETE', { id: form.get('id') });
       return redirect(response, '/?notice=webhook-removed');
     } catch (error) {
-      if (page === '/profile' && [401, 403].includes(error.status)) throw error;
+      if (error.status === 401 || error.status === 403) throw error;
       const message = error.status === 400 || error.status === 422
         ? (page === '/profile' ? 'Check the display name and avatar URL.' : 'Check the Discord webhook URL or ID.')
         : (page === '/profile' ? 'Could not save your profile.' : 'Could not update the webhook on the LootOps server.');
-      return renderDashboard(response, profile, message, error.status >= 400 ? error.status : 503);
+      return renderDashboard(response, token, profile, message, error.status >= 400 ? error.status : 503);
     }
   }
 
@@ -211,7 +208,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const server = createAdminServer({
     adminUrl,
     siteUrl: process.env.LOOTOPS_SITE_URL || 'http://localhost:3000',
-    bridgeKey: process.env.LOOTOPS_WEBHOOK_ADMIN_KEY,
   });
   const host = process.env.BIND_HOST || (adminUrl.startsWith('https:') ? '0.0.0.0' : '127.0.0.1');
   server.listen(port, host, () => console.log('LootOps Admin listening on port ' + port));

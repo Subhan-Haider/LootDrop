@@ -97,21 +97,40 @@ describe('Discord alert subscriptions', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
-  it('protects the admin bridge, manages the same subscriptions, and returns IDs only', async () => {
-    const key = 'bridge-test-key-used-only-in-mocks-2026';
-    vi.stubEnv('LOOTOPS_WEBHOOK_ADMIN_KEY', key);
+  it('requires a Storage admin session, manages subscriptions, and returns IDs only', async () => {
     vi.stubEnv('DISCORD_WEBHOOK_URLS', undefined);
     vi.stubEnv('DISCORD_WEBHOOK_URL', 'https://discord.com/api/webhooks/456/configured_token');
     vi.stubEnv('ADMIN_DISCORD_WEBHOOK_URLS', undefined);
     vi.stubEnv('ADMIN_DISCORD_WEBHOOK_URL', undefined);
     const destination = 'http://localhost/api/admin/webhooks';
-    const headers = { 'x-lootops-webhook-admin-key': key, 'Content-Type': 'application/json' };
+    const headers = { Authorization: 'Bearer mock.admin.session', 'Content-Type': 'application/json' };
+    const fetchMock = vi.spyOn(global, 'fetch');
     expect((await adminRoutes.GET(new Request(destination))).status).toBe(401);
-    expect((await adminRoutes.DELETE(new Request(destination, {
-      method: 'DELETE', headers: { 'x-lootops-webhook-admin-key': key + 'x' },
-    }))).status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
 
-    vi.spyOn(global, 'fetch').mockResolvedValueOnce(Response.json({ id: '123', type: 1 }));
+    fetchMock.mockResolvedValueOnce(Response.json({}, { status: 401 }));
+    expect((await adminRoutes.DELETE(new Request(destination, {
+      method: 'DELETE', headers, body: JSON.stringify({ id: '123' }),
+    }))).status).toBe(401);
+    expect(fetchMock).toHaveBeenLastCalledWith('https://storage.lootops.me/auth/me', expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: headers.Authorization }),
+      cache: 'no-store',
+      redirect: 'error',
+    }));
+
+    fetchMock.mockResolvedValueOnce(Response.json({ profile: { role: 'member' } }));
+    expect((await adminRoutes.POST(new Request(destination, {
+      method: 'POST', headers, body: JSON.stringify({ webhookUrl, role: 'admin' }),
+    }))).status).toBe(403);
+
+    fetchMock.mockRejectedValueOnce(new Error('Storage offline'));
+    expect((await adminRoutes.GET(new Request(destination, { headers }))).status).toBe(503);
+
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ profile: { role: 'admin' } }))
+      .mockResolvedValueOnce(Response.json({ id: '123', type: 1 }))
+      .mockResolvedValueOnce(Response.json({ role: 'admin' }))
+      .mockResolvedValueOnce(Response.json({ profile: { role: 'admin' } }));
     const added = await adminRoutes.POST(new Request(destination, {
       method: 'POST', headers, body: JSON.stringify({ webhookUrl }),
     }));

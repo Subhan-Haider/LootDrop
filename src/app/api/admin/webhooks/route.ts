@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getDiscordWebhooks } from '@/lib/discord-webhooks';
 import {
@@ -13,17 +12,37 @@ function reply(body: object, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-function authorized(request: Request) {
-  const key = process.env.LOOTOPS_WEBHOOK_ADMIN_KEY;
-  if (!key || key.length < 32) return false;
+async function requireAdmin(request: Request) {
+  const header = request.headers.get('Authorization') ?? '';
+  if (header.length > 3607 || !/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/i.test(header)) {
+    return reply({ error: 'Sign in to continue' }, 401);
+  }
 
-  const expected = Buffer.from(key);
-  const received = Buffer.from(request.headers.get('x-lootops-webhook-admin-key') ?? '');
-  return received.length === expected.length && timingSafeEqual(received, expected);
+  try {
+    const response = await fetch('https://storage.lootops.me/auth/me', {
+      headers: { Authorization: header, Accept: 'application/json' },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.status === 401) return reply({ error: 'Sign in again' }, 401);
+    if (response.status === 403) return reply({ error: 'Administrator access is required' }, 403);
+    if (response.ok) {
+      const data = await response.json();
+      const profile = data?.profile ?? data;
+      if (data?.success === false) return reply({ error: 'Sign in again' }, 401);
+      if (profile?.role !== 'admin') return reply({ error: 'Administrator access is required' }, 403);
+      return null;
+    }
+  } catch {
+    // A failed Storage lookup never grants access.
+  }
+  return reply({ error: 'LootOps Storage is unavailable' }, 503);
 }
 
 export async function GET(request: Request) {
-  if (!authorized(request)) return reply({ error: 'Unauthorized' }, 401);
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
 
   try {
     const configured = [
@@ -43,7 +62,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!authorized(request)) return reply({ error: 'Unauthorized' }, 401);
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
 
   const body = await request.json().catch(() => null);
   const webhook = parseDiscordSubscription(body?.webhookUrl);
@@ -62,7 +82,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!authorized(request)) return reply({ error: 'Unauthorized' }, 401);
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
 
   const body = await request.json().catch(() => null);
   const id = body?.id;

@@ -70,7 +70,7 @@ Visitors can subscribe at `/discord-alerts` with a Discord webhook URL. The same
 
 The main server checks for new giveaways every five minutes. Use a writable, persistent `data/` directory for Discord subscriptions and delivery history. Follow the [deployment guide](DEPLOY.md) for production setup.
 
-The admin app runs separately and manages free-game subscriptions. Set up the private bridge key and admin origin using the [admin setup guide](admin/README.md), then run:
+The admin app runs separately and manages free-game subscriptions. Set the admin and main-site URLs using the [admin setup guide](admin/README.md), then run:
 
 ```sh
 npm --prefix admin start

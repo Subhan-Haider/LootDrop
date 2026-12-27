@@ -8,7 +8,6 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   const site = 'https://www.example.test';
   const storage = 'https://storage.lootops.me';
   const token = 'mock.admin.session';
-  const bridgeKey = 'test-bridge-key-used-only-in-mocks';
   const profile = { uid: '1', email: 'admin@example.test', name: 'Admin', role: 'admin' };
   let expired = false;
   let unavailable = false;
@@ -19,7 +18,6 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const body = options.body ? JSON.parse(options.body) : {};
     if (url.startsWith(storage)) {
-      assert.equal(options.headers['x-lootops-webhook-admin-key'], undefined);
       if (unavailable) throw new Error('simulated network outage');
       if (url === storage + '/auth/login') {
         assert.equal(options.method, 'POST');
@@ -43,8 +41,8 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
     }
 
     assert.equal(url, site + '/api/admin/webhooks');
-    assert.equal(options.headers['x-lootops-webhook-admin-key'], bridgeKey);
-    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.headers.Authorization, 'Bearer ' + token);
+    assert.equal(options.redirect, 'error');
     if (options.method === 'POST') {
       assert.equal(body.webhookUrl, 'https://discord.com/api/webhooks/42/private_token');
       subscriptions.add('42');
@@ -53,7 +51,7 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
     return Response.json({ subscriptions: Array.from(subscriptions), configured: [] });
   });
 
-  const server = createAdminServer({ adminUrl: adminOrigin, siteUrl: site, bridgeKey });
+  const server = createAdminServer({ adminUrl: adminOrigin, siteUrl: site });
   t.after(() => server.close());
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
