@@ -127,10 +127,10 @@ describe('Discord alert subscriptions', () => {
     expect((await adminRoutes.GET(new Request(destination, { headers }))).status).toBe(503);
 
     fetchMock
-      .mockResolvedValueOnce(Response.json({ profile: { role: 'admin' } }))
+      .mockResolvedValueOnce(Response.json({ profile: { role: 'super_admin' } }))
       .mockResolvedValueOnce(Response.json({ id: '123', type: 1 }))
       .mockResolvedValueOnce(Response.json({ role: 'admin' }))
-      .mockResolvedValueOnce(Response.json({ profile: { role: 'admin' } }));
+      .mockResolvedValueOnce(Response.json({ profile: { role: 'super_admin' } }));
     const added = await adminRoutes.POST(new Request(destination, {
       method: 'POST', headers, body: JSON.stringify({ webhookUrl }),
     }));

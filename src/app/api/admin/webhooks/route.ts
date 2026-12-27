@@ -29,9 +29,9 @@ async function requireAdmin(request: Request) {
     if (response.status === 403) return reply({ error: 'Administrator access is required' }, 403);
     if (response.ok) {
       const data = await response.json();
-      const profile = data?.profile ?? data;
+      const role = (data?.profile ?? data)?.role;
       if (data?.success === false) return reply({ error: 'Sign in again' }, 401);
-      if (profile?.role !== 'admin') return reply({ error: 'Administrator access is required' }, 403);
+      if (role !== 'admin' && role !== 'super_admin') return reply({ error: 'Administrator access is required' }, 403);
       return null;
     }
   } catch {

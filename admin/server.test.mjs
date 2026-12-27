@@ -81,7 +81,9 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   assert.equal(missingRole.status, 403);
   assert.match(await missingRole.text(), /did not return an account role/);
   profile.role = 'admin';
+  assert.equal((await call('/login', { fields: credentials })).status, 303);
 
+  profile.role = 'super_admin';
   const signedIn = await call('/login', { fields: credentials });
   assert.equal(signedIn.status, 303);
   const session = signedIn.headers.get('set-cookie');

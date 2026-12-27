@@ -65,13 +65,12 @@ export async function getAdmin(token) {
     throw new ServiceError('LootOps Storage denied access to this account’s profile. Ask a Storage administrator to check the account.', 403);
   }
   const profile = data?.profile ?? data;
-  if (profile?.role === 'admin') return profile;
-
   const role = profile?.role;
+  if (role === 'admin' || role === 'super_admin') return profile;
   if (typeof role === 'string' && /^[a-z][a-z0-9_-]{0,31}$/i.test(role)) {
-    throw new ServiceError(`LootOps Storage returned the role “${role}” for this account. Webhook management requires the “admin” role.`, 403);
+    throw new ServiceError(`LootOps Storage returned the role “${role}” for this account. Webhook management requires “admin” or “super_admin”.`, 403);
   }
-  throw new ServiceError('LootOps Storage did not return an account role. Ask a Storage administrator to check that your profile includes the “admin” role.', 403);
+  throw new ServiceError('LootOps Storage did not return an account role. Ask a Storage administrator to check your profile.', 403);
 }
 
 export function updateProfile(token, fields) {
