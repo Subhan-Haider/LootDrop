@@ -63,6 +63,15 @@ export function httpsAvatar(value) {
   }
 }
 
+function testWebhookForm(id, type, thread) {
+  return `<form action="/webhooks/test" method="post">
+    <input type="hidden" name="id" value="${escape(id)}">
+    <input type="hidden" name="type" value="${escape(type)}">
+    ${thread ? `<input type="hidden" name="thread" value="${escape(thread)}">` : ''}
+    <button type="submit" class="secondary" aria-label="Send test to webhook ${escape(id)}${thread ? ' in thread ' + escape(thread) : ''}">Send test</button>
+  </form>`;
+}
+
 export function dashboard(profile, webhooks, message, error = false) {
   const avatar = httpsAvatar(profile.avatar);
   const name = profile.name || profile.email || 'Administrator';
@@ -84,17 +93,26 @@ export function dashboard(profile, webhooks, message, error = false) {
             <button type="submit">Add webhook</button>
           </form>
           ${subscriptions.length ? `<ul class="rows">${subscriptions.map(id => `
-            <li><code>${escape(id)}</code><form action="/webhooks/remove" method="post" data-confirm="Remove this webhook subscription?">
-              <input type="hidden" name="id" value="${escape(id)}">
-              <button type="submit" class="danger" aria-label="Remove webhook ${escape(id)}">Remove</button>
-            </form></li>`).join('')}</ul>` : '<p class="empty">No subscriptions to display.</p>'}
+            <li>
+              <code>${escape(id)}</code>
+              <div class="row-actions">
+                ${testWebhookForm(id, 'subscription')}
+                <form action="/webhooks/remove" method="post" data-confirm="Remove this webhook subscription?">
+                  <input type="hidden" name="id" value="${escape(id)}">
+                  <button type="submit" class="danger" aria-label="Remove webhook ${escape(id)}">Remove</button>
+                </form>
+              </div>
+            </li>`).join('')}</ul>` : '<p class="empty">No subscriptions to display.</p>'}
         </section>
         <section class="panel">
           <h2>Server-configured webhooks</h2>
           <p>Edit these destinations in the main site's environment variables.</p>
           ${configured.length ? `<ul class="rows">${configured.map(item => `<li>
-            <code>${escape(item.id)}${item.thread ? ' / ' + escape(item.thread) : ''}</code>
-            <span>${escape(item.type)}</span>
+            <div class="webhook-label">
+              <code>${escape(item.id)}${item.thread ? ' / ' + escape(item.thread) : ''}</code>
+              <span>${escape(item.type)}</span>
+            </div>
+            ${testWebhookForm(item.id, item.type, item.thread)}
           </li>`).join('')}</ul>` : '<p class="empty">No configured destinations to display.</p>'}
         </section>
       </div>

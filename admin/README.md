@@ -7,6 +7,6 @@ Run this directory as a separate Node.js 22.9+ service. No dependencies need to 
 
 Sign in with an existing LootOps Storage account whose `/auth/me` response has the role `admin` or `super_admin`. Provision roles in LootOps Storage. The admin app sends sign-in credentials to LootOps Storage and stores the session in a host-only HttpOnly cookie with `SameSite=Strict` and `Secure` on HTTPS. For webhook management, the admin app forwards the session token to the configured main LootOps server, which verifies the role with LootOps Storage on each request.
 
-The dashboard adds and removes free-game subscriptions on the main site. Webhook IDs are visible and tokens are masked by omission. Server-configured webhook IDs are also listed and are edited in the main site's environment. The main site still needs its existing writable, persistent data directory. The admin app does not need access to those files.
+The dashboard adds and removes free-game subscriptions on the main site. Use **Send test** next to any webhook to send a labeled Discord message. The test leaves giveaway delivery history unchanged. The dashboard displays webhook IDs and keeps tokens private. Edit server-configured destinations in the main site's environment. The main site needs a writable, persistent data directory for subscriptions and delivery history.
 
 Run `npm test` to exercise the admin flow against mocked Storage and LootOps APIs.

@@ -147,4 +147,53 @@ describe('Discord alert subscriptions', () => {
     expect(removed.status).toBe(200);
     expect(fs.readFileSync(path.join(storage, 'data', 'discord_subscriptions.json'), 'utf8')).toBe('{}');
   });
+
+  it('sends tests only to saved destinations and preserves notification history', async () => {
+    const visitorUrl = 'https://discord.com/api/webhooks/789/visitor_token?thread_id=987';
+    vi.stubEnv('ADMIN_DISCORD_WEBHOOK_URLS', undefined);
+    vi.stubEnv('ADMIN_DISCORD_WEBHOOK_URL', visitorUrl);
+    const subscriptionsPath = path.join(storage, 'data', 'discord_subscriptions.json');
+    const trackerPath = path.join(storage, 'data', 'notified_discord.json');
+    const subscription = JSON.stringify({ 123: webhookUrl });
+    fs.mkdirSync(path.dirname(subscriptionsPath), { recursive: true });
+    fs.writeFileSync(subscriptionsPath, subscription);
+    fs.writeFileSync(trackerPath, '["previous-delivery"]');
+
+    const fetchMock = vi.spyOn(global, 'fetch');
+    const testWebhook = (selection: object, authenticated = true) => adminRoutes.POST(new Request(
+      'http://localhost/api/admin/webhooks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authenticated && { Authorization: 'Bearer mock.admin.session' }),
+        },
+        body: JSON.stringify({ action: 'test', ...selection }),
+      },
+    ));
+    const auth = () => Response.json({ profile: { role: 'admin' } });
+    const member = Response.json({ profile: { role: 'member' } });
+    fetchMock
+      .mockResolvedValueOnce(member)
+      .mockImplementationOnce(async () => auth())
+      .mockImplementationOnce(async () => auth())
+      .mockResolvedValueOnce(Response.json({ id: 'discord-message' }))
+      .mockImplementationOnce(async () => auth())
+      .mockResolvedValueOnce(new Response(null, { status: 429 }));
+
+    expect((await testWebhook({ id: '123', type: 'subscription' }, false)).status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await testWebhook({ id: '123', type: 'subscription' })).status).toBe(403);
+    expect((await testWebhook({ id: '999', type: 'subscription', webhookUrl })).status).toBe(404);
+    expect((await testWebhook({ id: '123', type: 'subscription' })).status).toBe(200);
+    expect((await testWebhook({ id: '789', type: 'Visitor alerts', thread: '987' })).status).toBe(429);
+
+    const posts = fetchMock.mock.calls.filter(([, options]) => options?.method === 'POST');
+    expect(posts.map(([url]) => String(url))).toEqual([webhookUrl + '?wait=true', visitorUrl + '&wait=true']);
+    expect(JSON.parse(String(posts[0][1]?.body))).toMatchObject({
+      content: expect.stringContaining('LootOps webhook test'),
+      allowed_mentions: { parse: [] },
+    });
+    expect(fs.readFileSync(subscriptionsPath, 'utf8')).toBe(subscription);
+    expect(fs.readFileSync(trackerPath, 'utf8')).toBe('["previous-delivery"]');
+  });
 });

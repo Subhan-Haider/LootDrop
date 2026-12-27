@@ -58,6 +58,10 @@ export function listDiscordSubscriptionIds() {
   return Object.keys(readSubscriptions());
 }
 
+export function getDiscordSubscriptionUrl(id: string) {
+  return parseDiscordSubscription(readSubscriptions()[id])?.url;
+}
+
 export function removeDiscordSubscriptionById(webhookId: string) {
   const subscriptions = readSubscriptions();
   if (!Object.hasOwn(subscriptions, webhookId)) return;

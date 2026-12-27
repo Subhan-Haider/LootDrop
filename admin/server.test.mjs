@@ -12,6 +12,7 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   let expired = false;
   let unavailable = false;
   let recoveryRequested = false;
+  let testsSent = 0;
   const subscriptions = new Set();
   const nativeFetch = globalThis.fetch;
 
@@ -44,6 +45,12 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
     assert.equal(options.headers.Authorization, 'Bearer ' + token);
     assert.equal(options.redirect, 'error');
     if (options.method === 'POST') {
+      if (body.action === 'test') {
+        assert.deepEqual(body, { action: 'test', id: '42', type: 'subscription', thread: null });
+        testsSent++;
+        if (testsSent === 2) return Response.json({}, { status: 422 });
+        return Response.json({ ok: true });
+      }
       assert.equal(body.webhookUrl, 'https://discord.com/api/webhooks/42/private_token');
       subscriptions.add('42');
     }
@@ -95,7 +102,16 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   })).status, 303);
   const refreshed = await (await call('/', { cookie })).text();
   assert.match(refreshed, /Remove webhook 42/);
+  assert.match(refreshed, /Send test to webhook 42/);
   assert.doesNotMatch(refreshed, /private_token|mock\.admin\.session/);
+  const testFields = { id: '42', type: 'subscription' };
+  const tested = await call('/webhooks/test', { cookie, fields: testFields });
+  assert.equal(tested.headers.get('location'), '/?notice=webhook-tested');
+  assert.match(await (await call('/?notice=webhook-tested', { cookie })).text(), /Test message delivered to Discord/);
+  const rejectedTest = await call('/webhooks/test', { cookie, fields: testFields });
+  assert.equal(rejectedTest.status, 422);
+  assert.match(await rejectedTest.text(), /Discord rejected the test/);
+  assert.equal(testsSent, 2);
   assert.equal((await call('/webhooks/remove', { cookie, fields: { id: '42' } })).status, 303);
   assert.equal(subscriptions.size, 0);
 

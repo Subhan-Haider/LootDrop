@@ -9,6 +9,7 @@ const forms = readFileSync(new URL('./forms.js', import.meta.url));
 const notices = {
   'webhook-added': 'Webhook subscribed to free-game alerts.',
   'webhook-removed': 'Webhook subscription removed.',
+  'webhook-tested': 'Test message delivered to Discord.',
   'profile-saved': 'Profile updated.',
   'logged-out': 'You have signed out.',
 };
@@ -149,7 +150,7 @@ export function createAdminServer({ adminUrl, siteUrl }) {
       return redirect(response, '/login?notice=logged-out', sessionCookie(secure));
     }
 
-    const protectedForm = method === 'POST' && ['/profile', '/webhooks/add', '/webhooks/remove'].includes(page);
+    const protectedForm = method === 'POST' && ['/profile', '/webhooks/add', '/webhooks/remove', '/webhooks/test'].includes(page);
     if (!(protectedForm || (method === 'GET' && page === '/'))) {
       return send(response, 404, errorPage('Page not found.'));
     }
@@ -176,10 +177,29 @@ export function createAdminServer({ adminUrl, siteUrl }) {
         await webhooks(token, 'POST', { webhookUrl: form.get('webhookUrl') });
         return redirect(response, '/?notice=webhook-added');
       }
+      if (page === '/webhooks/test') {
+        await webhooks(token, 'POST', {
+          action: 'test',
+          id: form.get('id'),
+          type: form.get('type'),
+          thread: form.get('thread') || null,
+        });
+        return redirect(response, '/?notice=webhook-tested');
+      }
       await webhooks(token, 'DELETE', { id: form.get('id') });
       return redirect(response, '/?notice=webhook-removed');
     } catch (error) {
       if (error.status === 401 || error.status === 403) throw error;
+      if (page === '/webhooks/test') {
+        const testErrors = {
+          400: 'This webhook selection is invalid.',
+          404: 'This webhook is no longer configured.',
+          422: 'Discord rejected the test. Check that the webhook can post to its channel.',
+          429: 'Discord rate limited the test. Try again shortly.',
+        };
+        const message = testErrors[error.status] ?? 'Could not confirm delivery. Check Discord before sending another test.';
+        return renderDashboard(response, token, profile, message, error.status || 503);
+      }
       const message = error.status === 400 || error.status === 422
         ? (page === '/profile' ? 'Check the display name and avatar URL.' : 'Check the Discord webhook URL or ID.')
         : (page === '/profile' ? 'Could not save your profile.' : 'Could not update the webhook on the LootOps server.');

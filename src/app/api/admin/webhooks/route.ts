@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDiscordWebhooks } from '@/lib/discord-webhooks';
 import {
+  getDiscordSubscriptionUrl,
   listDiscordSubscriptionIds,
   parseDiscordSubscription,
   removeDiscordSubscriptionById,
@@ -10,6 +11,17 @@ import {
 
 function reply(body: object, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+function getConfiguredWebhooks() {
+  const groups = [
+    { type: 'Free games', urls: getDiscordWebhooks(process.env.DISCORD_WEBHOOK_URL, process.env.DISCORD_WEBHOOK_URLS) },
+    { type: 'Visitor alerts', urls: getDiscordWebhooks(process.env.ADMIN_DISCORD_WEBHOOK_URL, process.env.ADMIN_DISCORD_WEBHOOK_URLS) },
+  ];
+  return groups.flatMap(({ type, urls }) => urls.map(webhook => {
+    const [id, thread] = JSON.parse(webhook.id) as [string, string | null];
+    return { id, thread, type, url: webhook.url };
+  }));
 }
 
 async function requireAdmin(request: Request) {
@@ -45,20 +57,49 @@ export async function GET(request: Request) {
   if (denied) return denied;
 
   try {
-    const configured = [
-      { type: 'Free games', urls: getDiscordWebhooks(process.env.DISCORD_WEBHOOK_URL, process.env.DISCORD_WEBHOOK_URLS) },
-      { type: 'Visitor alerts', urls: getDiscordWebhooks(process.env.ADMIN_DISCORD_WEBHOOK_URL, process.env.ADMIN_DISCORD_WEBHOOK_URLS) },
-    ];
     return reply({
       subscriptions: listDiscordSubscriptionIds(),
-      configured: configured.flatMap(({ type, urls }) => urls.map(webhook => {
-        const [id, thread] = JSON.parse(webhook.id);
-        return { id, thread, type };
-      })),
+      configured: getConfiguredWebhooks().map(({ id, thread, type }) => ({ id, thread, type })),
     });
   } catch {
     return reply({ error: 'Could not read subscriptions' }, 503);
   }
+}
+
+async function sendTest({ id, type, thread = null }: { id?: unknown; type?: unknown; thread?: unknown }) {
+  if (typeof id !== 'string' || !/^\d{1,25}$/.test(id)
+      || (type !== 'subscription' && type !== 'Free games' && type !== 'Visitor alerts')
+      || (thread !== null && (typeof thread !== 'string' || !/^\d{1,25}$/.test(thread)))) {
+    return reply({ error: 'Invalid webhook selection' }, 400);
+  }
+
+  try {
+    const savedUrl = type === 'subscription'
+      ? getDiscordSubscriptionUrl(id)
+      : getConfiguredWebhooks().find(webhook => webhook.id === id && webhook.type === type && webhook.thread === thread)?.url;
+    if (!savedUrl) return reply({ error: 'Webhook not found' }, 404);
+
+    const destination = new URL(savedUrl);
+    destination.searchParams.set('wait', 'true');
+    const response = await fetch(destination, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'LootOps',
+        content: '**LootOps webhook test**\nThis is a test notification from the LootOps admin dashboard.',
+        allowed_mentions: { parse: [] },
+      }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    await response.body?.cancel().catch(() => {});
+    if (response.ok) return reply({ ok: true });
+    if (response.status === 429) return reply({ error: 'Discord rate limited the test message' }, 429);
+    if (response.status < 500) return reply({ error: 'Discord rejected the test message' }, 422);
+  } catch {
+    // A timed-out send may still have reached Discord.
+  }
+  return reply({ error: 'Could not confirm delivery' }, 503);
 }
 
 export async function POST(request: Request) {
@@ -66,6 +107,7 @@ export async function POST(request: Request) {
   if (denied) return denied;
 
   const body = await request.json().catch(() => null);
+  if (body?.action === 'test') return sendTest(body);
   const webhook = parseDiscordSubscription(body?.webhookUrl);
   if (!webhook) return reply({ error: 'Invalid Discord webhook URL' }, 400);
 
