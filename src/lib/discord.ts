@@ -1,12 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import { GameItem } from '@/types/game';
+import { getDiscordWebhooks } from './discord-webhooks';
+import { getSubscribedDiscordWebhooks } from './discord-subscriptions';
 
 const TRACKER_FILE = path.join(process.cwd(), 'data', 'notified_discord.json');
+const DELIVERY_BATCH_SIZE = 10;
 
 // In-memory set for fast lookup
 const notifiedKeys = new Set<string>();
 let isLoaded = false;
+let pendingNotifications = Promise.resolve();
 
 function loadNotifiedKeys(): void {
   if (isLoaded) return;
@@ -38,14 +42,8 @@ function saveNotifiedKeys(): void {
   }
 }
 
-/**
- * Clean & extract the Discord webhook URL, removing whitespace and trailing periods.
- */
-export function getDiscordWebhookUrl(): string | null {
-  const raw = process.env.DISCORD_WEBHOOK_URL;
-  if (!raw) return null;
-  const cleaned = raw.trim().replace(/\.+$/, '');
-  return cleaned.startsWith('https://discord') ? cleaned : null;
+export function getFreeGameDiscordWebhooks() {
+  return getDiscordWebhooks(process.env.DISCORD_WEBHOOK_URLS, process.env.DISCORD_WEBHOOK_URL);
 }
 
 /**
@@ -106,6 +104,7 @@ export async function sendDiscordFreeGameEmbed(
   const payload = {
     username: 'LootOps',
     avatar_url: 'https://lootops.me/icon-512.png',
+    allowed_mentions: { parse: [] },
     embeds: [
       {
         title,
@@ -128,16 +127,19 @@ export async function sendDiscordFreeGameEmbed(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
     });
 
+    await res.body?.cancel();
     if (!res.ok) {
-      console.warn(`[Discord Notification] Webhook failed with HTTP ${res.status}: ${await res.text()}`);
+      console.warn(`[Discord Notification] Webhook failed with HTTP ${res.status}`);
       return false;
     }
 
     return true;
-  } catch (error) {
-    console.error('[Discord Notification] Error sending webhook:', error);
+  } catch {
+    console.error('[Discord Notification] Error sending webhook');
     return false;
   }
 }
@@ -150,37 +152,61 @@ export async function notifyOfficialFreeGames(
   games: GameItem[],
   forceNotify = false
 ): Promise<{ sentCount: number; notifiedTitles: string[] }> {
-  const webhookUrl = getDiscordWebhookUrl();
-  if (!webhookUrl) {
-    return { sentCount: 0, notifiedTitles: [] };
-  }
+  // Cache refreshes and manual notifications can overlap in the same process.
+  const result = pendingNotifications.then(() => deliverFreeGameNotifications(games, forceNotify));
+  pendingNotifications = result.then(() => undefined, () => undefined);
+  return result;
+}
+
+async function deliverFreeGameNotifications(
+  games: GameItem[],
+  forceNotify: boolean
+) {
+  const configuredWebhooks = getFreeGameDiscordWebhooks();
+  const configuredIds = new Set(configuredWebhooks.map(webhook => webhook.id));
+  const subscriptions = forceNotify ? [] : getSubscribedDiscordWebhooks()
+    .filter(webhook => !configuredIds.has(webhook.id));
+  const webhooks = [
+    ...configuredWebhooks.map(webhook => ({ ...webhook, subscribed: false })),
+    ...subscriptions.map(webhook => ({ ...webhook, subscribed: true })),
+  ];
+  if (webhooks.length === 0) return { sentCount: 0, notifiedTitles: [] };
 
   loadNotifiedKeys();
 
   const officialFreeGames = games.filter(isOfficialFreeGame);
   const notifiedTitles: string[] = [];
-  let sentCount = 0;
 
   for (const game of officialFreeGames) {
     const key = getOfferKey(game);
+    // Existing tracker entries recorded delivery for the entire offer.
+    const previouslyNotified = notifiedKeys.has(key);
+    const pending = webhooks.filter(webhook =>
+      forceNotify || ((webhook.subscribed || !previouslyNotified) && !notifiedKeys.has(`${webhook.id}:${key}`))
+    );
 
-    if (!forceNotify && notifiedKeys.has(key)) {
-      continue;
+    let delivered = false;
+    for (let index = 0; index < pending.length; index += DELIVERY_BATCH_SIZE) {
+      const batch = pending.slice(index, index + DELIVERY_BATCH_SIZE);
+      const deliveries = await Promise.all(batch.map(async webhook => {
+        const url = webhook.subscribed ? webhook.url + '?wait=true' : webhook.url;
+        const success = await sendDiscordFreeGameEmbed(url, game);
+        if (success) notifiedKeys.add(`${webhook.id}:${key}`);
+        return success;
+      }));
+      if (deliveries.some(Boolean)) delivered = true;
     }
 
-    const success = await sendDiscordFreeGameEmbed(webhookUrl, game);
-    if (success) {
-      notifiedKeys.add(key);
+    if (delivered) {
       notifiedTitles.push(`${game.title} (${game.storeName})`);
-      sentCount++;
-      // Polite rate-limit delay between multiple webhooks
+      // Space out successive alerts sent to the same destination.
       await new Promise(resolve => setTimeout(resolve, 800));
     }
   }
 
-  if (sentCount > 0) {
+  if (notifiedTitles.length > 0) {
     saveNotifiedKeys();
   }
 
-  return { sentCount, notifiedTitles };
+  return { sentCount: notifiedTitles.length, notifiedTitles };
 }

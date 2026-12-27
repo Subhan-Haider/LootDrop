@@ -28,6 +28,8 @@ export interface FreeGameDeal {
   discountPercent?: number
   promotionEnd?: string | null
   source?: string
+  isGiveaway?: boolean
+  promotionStart?: string | null
   gameType?: string
 }
 
@@ -97,24 +99,42 @@ export async function cleanupExpiredPosts(): Promise<{
 }
 
 export async function fetchLootOpsFreeGames(): Promise<FreeGameDeal[]> {
-  const sources = [
-    'https://www.lootops.me/api/free-games',
-    'https://lootops.me/api/free-games',
-    'http://localhost:3000/api/free-games',
-  ]
-  for (const url of sources) {
-    try {
-      const res = await fetch(url)
-      if (!res.ok) continue
-      const data = (await res.json()) as {items?: FreeGameDeal[]}
-      if (Array.isArray(data.items) && data.items.length > 0) {
-        return data.items
-      }
-    } catch {
-      // try next source
-    }
+  const res = await fetch(
+    'https://www.lootops.me/api/free-games?category=free-to-keep',
+  )
+  if (!res.ok) throw Error(`LootOps feed HTTP ${res.status}`)
+  const data = (await res.json()) as {items?: FreeGameDeal[]}
+  if (!Array.isArray(data.items)) throw Error('Invalid LootOps feed')
+  const now = Date.now()
+  return data.items.filter(game => eligible(game, now))
+}
+
+export function eligible(game: FreeGameDeal, now: number): boolean {
+  if (
+    !game?.id ||
+    !game.title ||
+    !game.isGiveaway ||
+    game.gameType !== 'giveaway' ||
+    game.currentPrice !== 0 ||
+    !game.promotionEnd ||
+    !(Date.parse(game.promotionEnd) > now) ||
+    (game.promotionStart && !(Date.parse(game.promotionStart) <= now))
+  )
+    return false
+  try {
+    const url = new URL(game.storeUrl ?? '')
+    if (url.username || url.password) return false
+    return (
+      (game.storeName === 'Steam' &&
+        url.origin === 'https://store.steampowered.com' &&
+        /^\/app\/\d+/.test(url.pathname)) ||
+      (game.storeName === 'Epic Games Store' &&
+        url.origin === 'https://store.epicgames.com' &&
+        url.pathname.includes('/p/'))
+    )
+  } catch {
+    return false
   }
-  return []
 }
 
 export async function postFreeGamesToReddit(targetSubreddit?: string): Promise<{
@@ -129,6 +149,11 @@ export async function postFreeGamesToReddit(targetSubreddit?: string): Promise<{
     return {posted: 0, total: 0}
   }
 
+  if (!(await redis.get('lootops:initialized'))) {
+    await initializeFeed()
+    return {posted: 0, total: 0}
+  }
+
   // Automatically sweep and remove any posts whose giveaways have expired
   await cleanupExpiredPosts()
 
@@ -137,69 +162,42 @@ export async function postFreeGamesToReddit(targetSubreddit?: string): Promise<{
   let lastUrl: string | undefined
 
   for (const game of deals) {
-    if (game.currentPrice !== 0 && game.discountPercent !== 100) continue
+    if (postedCount) break
 
     const redisKey = `lootops:notified:${game.id}`
     try {
       const alreadyNotified = await redis.get(redisKey)
       if (alreadyNotified) continue
     } catch {
-      // fallback
+      throw Error('Could not check previous alerts')
     }
 
-    const store =
-      game.storeName || (game.source === 'epic' ? 'Epic Games' : 'Steam')
-    const origPriceFormatted =
-      game.originalPrice && game.originalPrice > 0
-        ? `$${game.originalPrice.toFixed(2)}`
-        : 'Free'
-    const title = `[${store}] ${game.title} (${origPriceFormatted} -> FREE / 100% OFF)`
-
-    const claimUrl = game.storeUrl || 'https://lootops.me'
-    const postUrl = game.imageUrl || claimUrl
-
+    if (!game.storeUrl || !game.promotionEnd) continue
+    const post = await reddit.submitPost({
+      subredditName: subreddit,
+      title: `[${game.storeName}] ${game.title} — Free until ${new Date(game.promotionEnd).toUTCString()}`,
+      url: game.storeUrl,
+    })
+    lastUrl = post.url
+    postedCount++
     try {
-      const post = await reddit.submitPost({
-        subredditName: subreddit,
-        title,
-        url: postUrl,
-      })
-
-      if (game.imageUrl) {
-        const commentText = `### 🎮 [Claim ${game.title} on ${store}](${claimUrl})\n\n- **Original Price**: ${origPriceFormatted} FREE (100% OFF)\n- **Direct Link**: ${claimUrl}\n\n---\n*Verified 100% Free PC Game Alert from [LootOps](https://lootops.me) Support: https://support.subhanh.com/*`
-        try {
-          await reddit.submitComment({
-            id: post.id,
-            text: commentText,
-          })
-        } catch {
-          // comment is supplementary
-        }
+      await redis.set(redisKey, 'true')
+      if (game.promotionEnd) {
+        const rawActive = await redis.get('lootops:active_posts')
+        const activeList: ActivePostRecord[] = rawActive
+          ? JSON.parse(rawActive)
+          : []
+        activeList.push({
+          id: game.id,
+          title: game.title,
+          postId: post.id,
+          expiresAt: game.promotionEnd,
+          postedAt: new Date().toISOString(),
+        })
+        await redis.set('lootops:active_posts', JSON.stringify(activeList))
       }
-
-      lastUrl = post.url
-      postedCount++
-      try {
-        await redis.set(redisKey, 'true')
-        if (game.promotionEnd) {
-          const rawActive = await redis.get('lootops:active_posts')
-          const activeList: ActivePostRecord[] = rawActive
-            ? JSON.parse(rawActive)
-            : []
-          activeList.push({
-            id: game.id,
-            title: game.title,
-            postId: post.id,
-            expiresAt: game.promotionEnd,
-            postedAt: new Date().toISOString(),
-          })
-          await redis.set('lootops:active_posts', JSON.stringify(activeList))
-        }
-      } catch {
-        // continue
-      }
-    } catch (err) {
-      console.error(`Failed to submit post for ${game.title}:`, err)
+    } catch {
+      console.error('Failed to persist alert state')
     }
   }
 
@@ -287,7 +285,7 @@ async function routeMenuNewPost(): Promise<UiResponse> {
   const message =
     result.posted > 0
       ? `Posted ${result.posted} new free game deal(s) to ${sub}!`
-      : `All active free games are already posted to ${sub}!`
+      : `No new alerts for ${sub}!`
 
   return {
     showToast: {text: message, appearance: 'success'},
@@ -296,8 +294,17 @@ async function routeMenuNewPost(): Promise<UiResponse> {
 }
 
 async function routeAppInstall(): Promise<TriggerResponse> {
-  await postFreeGamesToReddit()
+  await redis.set('lootops:status', 'waiting for first sync')
   return {}
+}
+
+async function initializeFeed(): Promise<void> {
+  // Avoid posting the existing catalog on install.
+  for (const game of await fetchLootOpsFreeGames()) {
+    await redis.set(`lootops:notified:${game.id}`, 'true')
+  }
+  await redis.set('lootops:initialized', 'true')
+  await redis.set('lootops:status', 'ready')
 }
 
 async function readJson<T>(reqMsg: IncomingMessage): Promise<T> {

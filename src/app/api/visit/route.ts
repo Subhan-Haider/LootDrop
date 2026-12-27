@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { handleVisitNotification } from '../track-visit/route';
+import { handleVisitNotification } from '@/lib/visit-notification';
 
 export async function POST(req: NextRequest) {
   return handleVisitNotification(req);

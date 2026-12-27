@@ -27,6 +27,7 @@ lootops-bot/public/*.js*
 .DS_Store
 *.pem
 *.zip
+/data/discord_subscriptions.json*
 
 # debug
 npm-debug.log*

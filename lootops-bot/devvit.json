@@ -12,12 +12,14 @@
     }
   },
   "server": {},
+  "permissions": {"http": {"enable": true, "domains": ["www.lootops.me"]}},
   "menu": {
     "items": [
       {
         "label": "[LootOps] Post Free Games",
         "description": "Fetch and post the latest 100% free PC games from LootOps.",
         "location": "subreddit",
+        "forUserType": "moderator",
         "endpoint": "/internal/on/menu/new-post"
       }
     ]

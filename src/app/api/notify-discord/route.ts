@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAggregatedGamesData } from '@/lib/cache';
 import {
   notifyOfficialFreeGames,
-  getDiscordWebhookUrl,
+  getFreeGameDiscordWebhooks,
   isOfficialFreeGame,
 } from '@/lib/discord';
 
@@ -11,12 +11,11 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const force = searchParams.get('force') === 'true';
 
-    const webhookUrl = getDiscordWebhookUrl();
-    if (!webhookUrl) {
+    if (getFreeGameDiscordWebhooks().length === 0) {
       return NextResponse.json(
         {
           success: false,
-          error: 'DISCORD_WEBHOOK_URL is not configured in .env.local',
+          error: 'Set DISCORD_WEBHOOK_URL to one or more valid Discord webhook URLs separated by commas',
         },
         { status: 400 }
       );
@@ -40,11 +39,11 @@ export async function GET(request: Request) {
       newNotificationsSent: result.sentCount,
       notifiedTitles: result.notifiedTitles,
     });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
       {
         success: false,
-        error: error.message || 'Failed to process Discord notification',
+        error: (error instanceof Error && error.message) || 'Failed to process Discord notification',
       },
       { status: 500 }
     );
