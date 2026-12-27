@@ -156,6 +156,7 @@ const fetchFallbackProviders = async () => {
 				storeUrl: url,
 				originalPrice: worth,
 				imageUrl: g.image || g.thumbnail,
+				thumbnailUrl: g.thumbnail,
 				promotionEnd: g.end_date !== 'N/A' ? g.end_date : null,
 				isEpic: true
 			});
@@ -179,6 +180,7 @@ const fetchFallbackProviders = async () => {
 				storeUrl: url,
 				originalPrice: worth,
 				imageUrl: g.image || g.thumbnail,
+				thumbnailUrl: g.thumbnail,
 				promotionEnd: g.end_date !== 'N/A' ? g.end_date : null,
 				isSteam: true
 			});
@@ -198,7 +200,7 @@ const fetchFallbackProviders = async () => {
 					storeName: 'Steam',
 					storeUrl: `https://store.steampowered.com/app/${appId}/`,
 					originalPrice: 9.99,
-					imageUrl: `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`,
+					imageUrl: item.logo,
 					isSteam: true
 				});
 			}

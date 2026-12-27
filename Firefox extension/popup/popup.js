@@ -2,6 +2,30 @@
  * LootOps: Clean Card-Style HUD Logic
  */
 
+const loadGameArtwork = (image, game, isSteam) => {
+	const wide = game.keyImages?.find(entry => entry.type === "OfferImageWide")?.url;
+	const images = [game.imageUrl, game.thumbnailUrl, wide, game.keyImages?.[0]?.url];
+	const steamApp = isSteam && (game.storeUrl || game.link)?.match(/^https:\/\/store\.steampowered\.com\/app\/(\d+)(?:[/?#]|$)/);
+	if (steamApp) {
+		images.push(`https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${steamApp[1]}/header.jpg`);
+	}
+	const candidates = [...new Set(images.filter(url => typeof url === "string" && /^https:\/\//i.test(url)))];
+
+	const loadNext = () => {
+		const next = candidates.shift();
+		if (next) {
+			image.src = next;
+			return;
+		}
+		image.removeEventListener("error", loadNext);
+		image.classList.add("img-placeholder");
+		image.src = "logo.png";
+	};
+
+	image.addEventListener("error", loadNext);
+	loadNext();
+};
+
 const renderVault = (games, targetId, isUpcoming = false) => {
 	const zone = document.getElementById(targetId);
 	if (!zone) return;
@@ -28,16 +52,6 @@ const renderVault = (games, targetId, isUpcoming = false) => {
 		const endT = isUpcoming ? (game.promotionStart || game.startDate) : (game.promotionEnd || game.endDate);
 		const tid = `t-${targetId}-${i}`;
 
-		let img = game.imageUrl || "";
-		if (!img) {
-			if (isSteam) {
-				img = game.keyImages?.[0]?.url || "../icons/icon128.png";
-			} else {
-				const wide = game.keyImages?.find(o => o.type === "OfferImageWide")?.url || game.keyImages?.[0]?.url;
-				img = (wide || game.keyImages?.[0]?.url || "../icons/icon128.png") + (wide?.includes('?') ? '' : "?h=200&resize=1");
-			}
-		}
-
 		let url = game.storeUrl || game.link;
 		if (!url) {
 			const slug = game.catalogNs?.mappings?.[0]?.pageSlug || game.productSlug || game.urlSlug;
@@ -50,7 +64,7 @@ const renderVault = (games, targetId, isUpcoming = false) => {
 
 		panel.innerHTML = `
 			<div class="img-box">
-				<img src="${img}" class="img-actual" alt="${game.title}">
+				<img class="img-actual" alt="">
 				<div class="badge-layer">
 					<div class="chip">${platform}</div>
 					${isHot ? '<div class="chip hot-chip">HOT</div>' : ''}
@@ -70,6 +84,8 @@ const renderVault = (games, targetId, isUpcoming = false) => {
 				<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
 			</button>
 		`;
+
+		loadGameArtwork(panel.querySelector(".img-actual"), game, isSteam);
 
 		// Timer Logic
 		const el = panel.querySelector("#" + tid);
