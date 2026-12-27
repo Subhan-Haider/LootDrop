@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { ArrowRight, CircleAlert, CircleCheck, Eye, EyeOff, Link2, LoaderCircle } from 'lucide-react';
 
 export function DiscordSubscriptionForm() {
   const [webhookUrl, setWebhookUrl] = useState('');
+  const [showWebhook, setShowWebhook] = useState(false);
   const [pending, setPending] = useState<'subscribe' | 'remove' | null>(null);
   const [feedback, setFeedback] = useState<{ message: string; error: boolean } | null>(null);
 
@@ -29,6 +31,7 @@ export function DiscordSubscriptionForm() {
       }
 
       setWebhookUrl('');
+      setShowWebhook(false);
       setFeedback({
         message: remove
           ? 'This webhook is no longer subscribed through LootOps.'
@@ -43,51 +46,70 @@ export function DiscordSubscriptionForm() {
   }
 
   return (
-    <form method="post" className="mt-7 border-t border-[#E5EAE5] pt-6" onSubmit={submit}>
-      <label htmlFor="discord-webhook" className="block text-sm font-bold text-[#17211B]">
+    <form method="post" className="mt-7 border-t border-[#e5ece4] pt-6" onSubmit={submit}>
+      <label htmlFor="discord-webhook" className="block text-sm font-bold text-[#14271c]">
         Discord webhook URL
       </label>
-      <p id="discord-webhook-help" className="mt-1 text-sm leading-relaxed text-[#68736B]">
-        Copy the webhook URL from your Discord text channel. Use the same URL here to unsubscribe.
+      <p id="discord-webhook-help" className="mt-1.5 text-sm leading-6 text-[#4f6256]">
+        Paste a webhook URL from your Discord text channel.
       </p>
-      <input
-        id="discord-webhook"
-        type="password"
-        inputMode="url"
-        autoComplete="off"
-        spellCheck={false}
-        placeholder="https://discord.com/api/webhooks/…"
-        maxLength={512}
-        required
-        value={webhookUrl}
-        onChange={event => {
-          setWebhookUrl(event.target.value);
-          setFeedback(null);
-        }}
-        disabled={pending !== null}
-        aria-describedby="discord-webhook-help"
-        className="mt-3 min-h-12 w-full rounded-lg border border-[#D7DFD8] bg-[#F8FAF8] px-4 text-sm text-[#17211B] outline-none focus:border-[#15803D] focus:ring-2 focus:ring-[#BBF7D0]"
-      />
-      <div className="mt-4 flex flex-wrap gap-2.5">
+      <div className="mt-3 flex min-h-14 items-center gap-2 rounded-xl border border-[#cfddd1] bg-[#f7faf6] pl-3 focus-within:border-[#218049] focus-within:ring-2 focus-within:ring-[#c3eed0] sm:gap-3 sm:pl-4">
+        <Link2 aria-hidden="true" className="size-4 shrink-0 text-[#4c735b]" />
+        <input
+          id="discord-webhook"
+          type={showWebhook ? 'text' : 'password'}
+          inputMode="url"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="https://discord.com/…"
+          maxLength={512}
+          required
+          value={webhookUrl}
+          onChange={event => {
+            setWebhookUrl(event.target.value);
+            setFeedback(null);
+          }}
+          disabled={pending !== null}
+          aria-describedby="discord-webhook-help"
+          className="min-h-13 min-w-0 flex-1 text-base text-[#14271c] placeholder:text-[#52695b] focus-visible:outline-none"
+        />
+        <button
+          type="button"
+          aria-label={showWebhook ? 'Hide webhook URL' : 'Show webhook URL'}
+          onClick={() => setShowWebhook(visible => !visible)}
+          className="mr-1 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-[#426753] hover:bg-[#e5f1e7] hover:text-[#16442b]"
+        >
+          {showWebhook ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+        </button>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2 sm:gap-3">
         <button
           type="submit"
           value="subscribe"
           disabled={pending !== null}
-          className="min-h-11 rounded-lg bg-[#15803D] px-4 text-sm font-bold text-white hover:bg-[#166534] disabled:opacity-60"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#17683b] px-4 text-sm font-bold text-white transition-colors hover:bg-[#11532e] disabled:opacity-60 sm:px-5"
         >
           {pending === 'subscribe' ? 'Verifying…' : 'Subscribe'}
+          {pending === 'subscribe'
+            ? <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+            : <ArrowRight aria-hidden="true" className="size-4" />}
         </button>
         <button
           type="submit"
           value="remove"
           disabled={pending !== null}
-          className="min-h-11 rounded-lg border border-[#D7DFD8] px-4 text-sm font-semibold text-[#17211B] hover:bg-[#F8FAF8] disabled:opacity-60"
+          className="min-h-12 rounded-xl border border-[#d6e2d7] px-4 text-sm font-bold text-[#254332] transition-colors hover:bg-[#eef6ee] disabled:opacity-60 sm:px-5"
         >
           {pending === 'remove' ? 'Removing…' : 'Unsubscribe'}
         </button>
       </div>
+      <p className="mt-3 text-xs leading-5 text-[#52695b]">Use the same webhook URL to unsubscribe.</p>
       {feedback && (
-        <p role={feedback.error ? 'alert' : 'status'} className={`mt-4 text-sm font-medium ${feedback.error ? 'text-red-700' : 'text-[#166534]'}`}>
+        <p role={feedback.error ? 'alert' : 'status'} className={`mt-4 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium ${feedback.error ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-[#14532d]'}`}>
+          {feedback.error
+            ? <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            : <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />}
           {feedback.message}
         </p>
       )}
