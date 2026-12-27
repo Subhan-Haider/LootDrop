@@ -11,7 +11,8 @@ header {
   border-bottom: 1px solid #e0e7e0;
   background: white;
 }
-.brand { font-size: 20px; font-weight: 850; text-decoration: none; color: inherit; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 850; text-decoration: none; color: inherit; white-space: nowrap; }
+.brand img { display: block; object-fit: contain; }
 .brand span { color: #166534; font-size: 15px; font-weight: 650; margin-left: 6px; }
 main { max-width: 1120px; margin: auto; padding: clamp(24px, 5vw, 64px) 20px; }
 h1, h2, p { margin: 0; }

@@ -62,6 +62,25 @@ export function getDiscordSubscriptionUrl(id: string) {
   return parseDiscordSubscription(readSubscriptions()[id])?.url;
 }
 
+export function listDiscordSubscriptionUrls() {
+  return Object.values(readSubscriptions());
+}
+
+export function restoreDiscordSubscriptions(urls: unknown[]) {
+  const records = urls.map(parseDiscordSubscription);
+  if (records.some(record => record === null)) return null;
+
+  const subscriptions = readSubscriptions();
+  let added = 0;
+  for (const record of records) {
+    if (!record || Object.hasOwn(subscriptions, record.webhookId)) continue;
+    subscriptions[record.webhookId] = record.url;
+    added++;
+  }
+  if (added > 0) writeSubscriptions(subscriptions);
+  return added;
+}
+
 export function removeDiscordSubscriptionById(webhookId: string) {
   const subscriptions = readSubscriptions();
   if (!Object.hasOwn(subscriptions, webhookId)) return;

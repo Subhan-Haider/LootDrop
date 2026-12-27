@@ -34,7 +34,16 @@ $itemsToCopy = @(
 foreach ($item in $itemsToCopy) {
     $srcPath = Join-Path $workspaceRoot $item
     if (Test-Path $srcPath) {
-        Copy-Item -Path $srcPath -Destination $stagingDir -Recurse -Force
+        if ($item -eq "data") {
+            $dataStaging = New-Item -ItemType Directory -Path (Join-Path $stagingDir "data")
+            Get-ChildItem -LiteralPath $srcPath | Where-Object {
+                $_.Name -ne "discord_backup.key" -and $_.Name -notlike "discord_subscriptions.json*"
+            } | ForEach-Object {
+                Copy-Item -LiteralPath $_.FullName -Destination $dataStaging.FullName -Recurse -Force
+            }
+        } else {
+            Copy-Item -Path $srcPath -Destination $stagingDir -Recurse -Force
+        }
         Write-Host "  + Copied $item"
     }
 }

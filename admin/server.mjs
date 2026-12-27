@@ -6,10 +6,14 @@ import { dashboard, errorPage, httpsAvatar, recovery, signIn } from './views.mjs
 
 const styles = readFileSync(new URL('./styles.css', import.meta.url));
 const forms = readFileSync(new URL('./forms.js', import.meta.url));
+const logo = readFileSync(new URL('./logo.png', import.meta.url));
+const maxBackupSize = 1024 * 1024;
 const notices = {
   'webhook-added': 'Webhook subscribed to free-game alerts.',
   'webhook-removed': 'Webhook subscription removed.',
   'webhook-tested': 'Test message delivered to Discord.',
+  'backup-restored': 'Missing subscriptions were restored from the backup.',
+  'backup-unchanged': 'This backup has no missing subscriptions to restore.',
   'profile-saved': 'Profile updated.',
   'logged-out': 'You have signed out.',
 };
@@ -46,18 +50,36 @@ function redirect(response, location, cookie) {
   send(response, 303, '', { Location: location, ...(cookie && { 'Set-Cookie': cookie }) });
 }
 
-async function readForm(request) {
-  if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
-    throw new ServiceError('Submit the form to complete this request.', 415);
-  }
+async function readBody(request, limit) {
   const chunks = [];
   let size = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > 8192) throw new ServiceError('The form is too large.', 413);
+    if (size > limit) throw new ServiceError('The form is too large.', 413);
     chunks.push(chunk);
   }
-  return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+  return Buffer.concat(chunks);
+}
+
+async function readForm(request) {
+  if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
+    throw new ServiceError('Submit the form to complete this request.', 415);
+  }
+  return new URLSearchParams((await readBody(request, 8192)).toString('utf8'));
+}
+
+async function readBackupFile(request) {
+  const contentType = request.headers['content-type'];
+  if (contentType?.split(';')[0] !== 'multipart/form-data') {
+    throw new ServiceError('Choose an encrypted backup file.', 400);
+  }
+  const body = await readBody(request, maxBackupSize + 8192);
+  const upload = new Response(body, { headers: { 'Content-Type': contentType } });
+  const file = (await upload.formData().catch(() => null))?.get('backup');
+  if (!(file instanceof File) || file.size === 0 || file.size > maxBackupSize) {
+    throw new ServiceError('Choose an encrypted backup file no larger than 1 MB.', 400);
+  }
+  return file.text();
 }
 
 function readEmail(form) {
@@ -105,6 +127,9 @@ export function createAdminServer({ adminUrl, siteUrl }) {
     if (method === 'GET' && page === '/forms.js') {
       return send(response, 200, forms, { 'Content-Type': 'text/javascript; charset=utf-8' });
     }
+    if (method === 'GET' && page === '/logo.png') {
+      return send(response, 200, logo, { 'Content-Type': 'image/png' });
+    }
     if (method === 'POST' && request.headers.origin !== adminOrigin) {
       return send(response, 403, errorPage('This request must come from the admin site.'));
     }
@@ -150,12 +175,36 @@ export function createAdminServer({ adminUrl, siteUrl }) {
       return redirect(response, '/login?notice=logged-out', sessionCookie(secure));
     }
 
+    const exportBackup = method === 'GET' && page === '/webhooks/export';
+    const restoreBackup = method === 'POST' && page === '/webhooks/import';
     const protectedForm = method === 'POST' && ['/profile', '/webhooks/add', '/webhooks/remove', '/webhooks/test'].includes(page);
-    if (!(protectedForm || (method === 'GET' && page === '/'))) {
+    if (!(protectedForm || exportBackup || restoreBackup || (method === 'GET' && page === '/'))) {
       return send(response, 404, errorPage('Page not found.'));
     }
     if (!token) return redirect(response, '/login');
     const profile = await getAdmin(token);
+    if (exportBackup || restoreBackup) {
+      try {
+        if (exportBackup) {
+          const { backup } = await webhooks(token, 'POST', { action: 'export' });
+          if (typeof backup !== 'string') throw new ServiceError('Invalid backup response', 502);
+          return send(response, 200, backup, {
+            'Content-Type': 'application/octet-stream',
+            'Content-Disposition': 'attachment; filename="lootops-webhooks.lootops"',
+          });
+        }
+        const backup = await readBackupFile(request);
+        const { added } = await webhooks(token, 'POST', { action: 'import', backup });
+        return redirect(response, added ? '/?notice=backup-restored' : '/?notice=backup-unchanged');
+      } catch (error) {
+        if (error.status === 401 || error.status === 403) throw error;
+        const message = error.status === 422 ? 'This backup could not be opened by the main LootOps site.'
+          : error.status === 413 ? 'The encrypted backup exceeds the 1 MB limit.'
+          : error.status === 400 ? error.message
+          : 'Could not access webhook backups on the main LootOps site.';
+        return renderDashboard(response, token, profile, message, error.status || 503);
+      }
+    }
     if (method === 'GET') {
       const key = url.searchParams.get('notice');
       return renderDashboard(response, token, profile, Object.hasOwn(notices, key) ? notices[key] : '');
@@ -212,7 +261,7 @@ export function createAdminServer({ adminUrl, siteUrl }) {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     // Preserve the browser's Origin header for same-origin form submissions.
     response.setHeader('Referrer-Policy', 'same-origin');
-    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     if (secure) response.setHeader('Strict-Transport-Security', 'max-age=31536000');
     try {
       await handle(request, response);

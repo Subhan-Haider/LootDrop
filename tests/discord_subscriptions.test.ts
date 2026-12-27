@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 afterAll(() => {
-  for (const name of ['discord_subscriptions.json', 'notified_discord.json']) {
+  for (const name of ['discord_subscriptions.json', 'notified_discord.json', 'discord_backup.key']) {
     const file = path.join(storage, 'data', name);
     if (fs.existsSync(file)) fs.unlinkSync(file);
   }
@@ -195,5 +195,49 @@ describe('Discord alert subscriptions', () => {
     });
     expect(fs.readFileSync(subscriptionsPath, 'utf8')).toBe(subscription);
     expect(fs.readFileSync(trackerPath, 'utf8')).toBe('["previous-delivery"]');
+  });
+
+  it('exports only ciphertext and restores missing subscriptions without replacing existing ones', async () => {
+    const subscriptionsPath = path.join(storage, 'data', 'discord_subscriptions.json');
+    const keyPath = path.join(storage, 'data', 'discord_backup.key');
+    const existingUrl = 'https://discord.com/api/webhooks/456/newer_token';
+    fs.mkdirSync(path.dirname(subscriptionsPath), { recursive: true });
+    fs.writeFileSync(subscriptionsPath, JSON.stringify({
+      123: webhookUrl,
+      456: 'https://discord.com/api/webhooks/456/older_token',
+    }));
+    vi.spyOn(global, 'fetch').mockImplementation(async () => Response.json({ role: 'admin' }));
+    const backupRequest = (body: object, authenticated = true) => adminRoutes.POST(new Request(
+      'http://localhost/api/admin/webhooks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authenticated && { Authorization: 'Bearer mock.admin.session' }),
+        },
+        body: JSON.stringify(body),
+      },
+    ));
+
+    expect((await backupRequest({ action: 'export' }, false)).status).toBe(401);
+    expect(fs.existsSync(keyPath)).toBe(false);
+    const response = await backupRequest({ action: 'export' });
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const { backup } = await response.json();
+    expect(backup).toMatch(/^lootops-webhooks-v1\.[\w-]+$/);
+    expect(backup).not.toContain('private_token');
+    expect(backup).not.toContain('older_token');
+    expect((await (await backupRequest({ action: 'export' })).json()).backup).not.toBe(backup);
+
+    fs.writeFileSync(subscriptionsPath, JSON.stringify({ 456: existingUrl }));
+    const tamperIndex = backup.indexOf('.') + 5;
+    const tampered = backup.slice(0, tamperIndex) + (backup[tamperIndex] === 'a' ? 'b' : 'a') + backup.slice(tamperIndex + 1);
+    expect((await backupRequest({ action: 'import', backup: tampered })).status).toBe(422);
+    expect(JSON.parse(fs.readFileSync(subscriptionsPath, 'utf8'))).toEqual({ 456: existingUrl });
+    expect(await (await backupRequest({ action: 'import', backup })).json()).toEqual({ added: 1 });
+    expect(JSON.parse(fs.readFileSync(subscriptionsPath, 'utf8'))).toEqual({ 123: webhookUrl, 456: existingUrl });
+
+    fs.unlinkSync(keyPath);
+    expect((await backupRequest({ action: 'import', backup })).status).toBe(422);
+    expect(fs.existsSync(keyPath)).toBe(false);
   });
 });

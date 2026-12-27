@@ -13,6 +13,7 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   let unavailable = false;
   let recoveryRequested = false;
   let testsSent = 0;
+  const backup = 'lootops-webhooks-v1.demo_ciphertext';
   const subscriptions = new Set();
   const nativeFetch = globalThis.fetch;
 
@@ -45,6 +46,11 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
     assert.equal(options.headers.Authorization, 'Bearer ' + token);
     assert.equal(options.redirect, 'error');
     if (options.method === 'POST') {
+      if (body.action === 'export') return Response.json({ backup });
+      if (body.action === 'import') {
+        assert.equal(body.backup, backup);
+        return Response.json({ added: 1 });
+      }
       if (body.action === 'test') {
         assert.deepEqual(body, { action: 'test', id: '42', type: 'subscription', thread: null });
         testsSent++;
@@ -63,15 +69,17 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port;
-  const call = (path, { fields, cookie, origin = adminOrigin } = {}) => nativeFetch(base + path, {
-    method: fields ? 'POST' : 'GET',
+  const call = (path, { fields, upload, cookie, origin = adminOrigin } = {}) => nativeFetch(base + path, {
+    method: fields || upload ? 'POST' : 'GET',
     redirect: 'manual',
     headers: { Origin: origin, ...(cookie && { Cookie: cookie }) },
-    body: fields ? new URLSearchParams(fields) : undefined,
+    body: upload ?? (fields && new URLSearchParams(fields)),
   });
 
   const credentials = { email: profile.email, password: 'correct' };
   assert.equal((await call('/')).headers.get('location'), '/login');
+  assert.equal((await call('/webhooks/export')).headers.get('location'), '/login');
+  assert.equal((await call('/logo.png')).headers.get('content-type'), 'image/png');
   assert.equal((await call('/login')).headers.get('referrer-policy'), 'same-origin');
   assert.equal((await call('/register')).status, 404);
   assert.equal((await call('/login', { fields: credentials, origin: site })).status, 403);
@@ -97,6 +105,13 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   assert.match(session, /^__Host-lootops_admin=mock\.admin\.session; Path=\/; HttpOnly; SameSite=Strict; Max-Age=\d+; Secure$/);
   const cookie = session.split(';')[0];
   assert.match(await (await call('/', { cookie })).text(), /Discord webhooks/);
+  const downloaded = await call('/webhooks/export', { cookie });
+  assert.equal(downloaded.headers.get('content-disposition'), 'attachment; filename="lootops-webhooks.lootops"');
+  assert.equal(await downloaded.text(), backup);
+  const upload = new FormData();
+  upload.append('backup', new Blob([backup]), 'lootops-webhooks.lootops');
+  const restored = await call('/webhooks/import', { cookie, upload });
+  assert.equal(restored.headers.get('location'), '/?notice=backup-restored');
   assert.equal((await call('/webhooks/add', {
     cookie, fields: { webhookUrl: 'https://discord.com/api/webhooks/42/private_token' },
   })).status, 303);

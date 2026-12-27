@@ -11,11 +11,12 @@ function page(title, content) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escape(title)} · LootOps Admin</title>
+  <link rel="icon" type="image/png" href="/logo.png">
   <link rel="stylesheet" href="/styles.css">
   <script defer src="/forms.js"></script>
 </head>
 <body>
-  <header><a class="brand" href="/">LootOps <span>Admin</span></a></header>
+  <header><a class="brand" href="/"><img src="/logo.png" width="32" height="32" alt="">LootOps <span>Admin</span></a></header>
   <main>${content}</main>
 </body>
 </html>`;
@@ -114,6 +115,15 @@ export function dashboard(profile, webhooks, message, error = false) {
             </div>
             ${testWebhookForm(item.id, item.type, item.thread)}
           </li>`).join('')}</ul>` : '<p class="empty">No configured destinations to display.</p>'}
+        </section>
+        <section class="panel">
+          <h2>Subscription backup</h2>
+          <p>Download an encrypted copy of saved subscriptions. Restoring adds missing subscriptions and keeps your current ones.</p>
+          <a class="text-link" href="/webhooks/export" download>Download encrypted backup</a>
+          <form class="add" action="/webhooks/import" method="post" enctype="multipart/form-data">
+            <label>Backup file<input type="file" name="backup" accept=".lootops" required></label>
+            <button type="submit" class="secondary">Restore backup</button>
+          </form>
         </section>
       </div>
       <section class="panel profile">

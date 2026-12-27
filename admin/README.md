@@ -9,4 +9,6 @@ Sign in with an existing LootOps Storage account whose `/auth/me` response has t
 
 The dashboard adds and removes free-game subscriptions on the main site. Use **Send test** next to any webhook to send a labeled Discord message. The test leaves giveaway delivery history unchanged. The dashboard displays webhook IDs and keeps tokens private. Edit server-configured destinations in the main site's environment. The main site needs a writable, persistent data directory for subscriptions and delivery history.
 
+Under **Subscription backup**, download an encrypted copy of saved subscriptions or restore a backup from the same site. Restore adds missing subscriptions and preserves existing ones. Server-configured webhooks stay in the environment. Keep the main site's private `data/discord_backup.key` file on its persistent volume across deployments. A lost key makes older exports unreadable.
+
 Run `npm test` to exercise the admin flow against mocked Storage and LootOps APIs.

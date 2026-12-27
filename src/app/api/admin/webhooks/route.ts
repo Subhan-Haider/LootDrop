@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { exportDiscordBackup, importDiscordBackup } from '@/lib/discord-backups';
 import { getDiscordWebhooks } from '@/lib/discord-webhooks';
 import {
   getDiscordSubscriptionUrl,
@@ -107,6 +108,18 @@ export async function POST(request: Request) {
   if (denied) return denied;
 
   const body = await request.json().catch(() => null);
+  if (body?.action === 'export' || body?.action === 'import') {
+    try {
+      if (body.action === 'export') {
+        const backup = exportDiscordBackup();
+        return backup === null ? reply({ error: 'Backup exceeds the size limit' }, 413) : reply({ backup });
+      }
+      const added = importDiscordBackup(body.backup);
+      return added === null ? reply({ error: 'Invalid backup for this site' }, 422) : reply({ added });
+    } catch {
+      return reply({ error: 'Could not access webhook backup storage' }, 503);
+    }
+  }
   if (body?.action === 'test') return sendTest(body);
   const webhook = parseDiscordSubscription(body?.webhookUrl);
   if (!webhook) return reply({ error: 'Invalid Discord webhook URL' }, 400);
