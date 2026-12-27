@@ -7,6 +7,7 @@ import type { GameItem } from '@/types/game';
 const webhookUrl = 'https://discord.com/api/webhooks/123/private_token';
 let storage: string;
 let routes: typeof import('@/app/api/discord-subscriptions/route');
+let adminRoutes: typeof import('@/app/api/admin/webhooks/route');
 let notify: typeof import('@/lib/discord').notifyOfficialFreeGames;
 
 beforeAll(async () => {
@@ -14,6 +15,7 @@ beforeAll(async () => {
   const cwd = vi.spyOn(process, 'cwd').mockReturnValue(storage);
   try {
     routes = await import('@/app/api/discord-subscriptions/route');
+    adminRoutes = await import('@/app/api/admin/webhooks/route');
     ({ notifyOfficialFreeGames: notify } = await import('@/lib/discord'));
   } finally {
     cwd.mockRestore();
@@ -93,5 +95,37 @@ describe('Discord alert subscriptions', () => {
     expect(await removed.json()).toEqual({ ok: true });
     expect((await notify([{ ...game, title: 'Another Giveaway' }])).sentCount).toBe(0);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('protects the admin bridge, manages the same subscriptions, and returns IDs only', async () => {
+    const key = 'bridge-test-key-used-only-in-mocks-2026';
+    vi.stubEnv('LOOTOPS_WEBHOOK_ADMIN_KEY', key);
+    vi.stubEnv('DISCORD_WEBHOOK_URLS', undefined);
+    vi.stubEnv('DISCORD_WEBHOOK_URL', 'https://discord.com/api/webhooks/456/configured_token');
+    vi.stubEnv('ADMIN_DISCORD_WEBHOOK_URLS', undefined);
+    vi.stubEnv('ADMIN_DISCORD_WEBHOOK_URL', undefined);
+    const destination = 'http://localhost/api/admin/webhooks';
+    const headers = { 'x-lootops-webhook-admin-key': key, 'Content-Type': 'application/json' };
+    expect((await adminRoutes.GET(new Request(destination))).status).toBe(401);
+    expect((await adminRoutes.DELETE(new Request(destination, {
+      method: 'DELETE', headers: { 'x-lootops-webhook-admin-key': key + 'x' },
+    }))).status).toBe(401);
+
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce(Response.json({ id: '123', type: 1 }));
+    const added = await adminRoutes.POST(new Request(destination, {
+      method: 'POST', headers, body: JSON.stringify({ webhookUrl }),
+    }));
+    expect(added.status).toBe(200);
+    const listed = await adminRoutes.GET(new Request(destination, { headers }));
+    expect(listed.headers.get('Cache-Control')).toBe('no-store');
+    expect(await listed.json()).toEqual({
+      subscriptions: ['123'],
+      configured: [{ id: '456', thread: null, type: 'Free games' }],
+    });
+    const removed = await adminRoutes.DELETE(new Request(destination, {
+      method: 'DELETE', headers, body: JSON.stringify({ id: '123' }),
+    }));
+    expect(removed.status).toBe(200);
+    expect(fs.readFileSync(path.join(storage, 'data', 'discord_subscriptions.json'), 'utf8')).toBe('{}');
   });
 });

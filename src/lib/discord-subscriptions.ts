@@ -53,3 +53,31 @@ export function removeDiscordSubscription(webhookId: string, url: string) {
   delete subscriptions[webhookId];
   writeSubscriptions(subscriptions);
 }
+
+export function listDiscordSubscriptionIds() {
+  return Object.keys(readSubscriptions());
+}
+
+export function removeDiscordSubscriptionById(webhookId: string) {
+  const subscriptions = readSubscriptions();
+  if (!Object.hasOwn(subscriptions, webhookId)) return;
+  delete subscriptions[webhookId];
+  writeSubscriptions(subscriptions);
+}
+
+export async function verifyDiscordSubscription(webhook: { webhookId: string; url: string }) {
+  try {
+    const response = await fetch(webhook.url, {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    if ([401, 403, 404].includes(response.status)) return 'invalid';
+    if (!response.ok) return 'unavailable';
+
+    const verified = await response.json();
+    return verified?.id === webhook.webhookId && verified.type === 1 ? 'verified' : 'invalid';
+  } catch {
+    return 'unavailable';
+  }
+}

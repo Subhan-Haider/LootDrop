@@ -3,6 +3,7 @@ import {
   parseDiscordSubscription,
   removeDiscordSubscription,
   saveDiscordSubscription,
+  verifyDiscordSubscription,
 } from '@/lib/discord-subscriptions';
 
 let rateWindow = 0;
@@ -65,22 +66,11 @@ export async function POST(request: Request) {
   if (!webhook) return error('Paste a full Discord channel webhook URL.', 400);
   if (!canVerify(request)) return error('Too many attempts. Try again in a minute.', 429);
 
-  try {
-    const response = await fetch(webhook.url, {
-      cache: 'no-store',
-      redirect: 'error',
-      signal: AbortSignal.timeout(5000),
-    });
-    if (response.status === 401 || response.status === 403 || response.status === 404) {
-      return error('Discord could not verify this webhook. Check the URL or copy a new one.', 422);
-    }
-    if (!response.ok) return error('Discord is temporarily unavailable. Try again shortly.', 503);
-
-    const verified = await response.json();
-    if (verified.id !== webhook.webhookId || verified.type !== 1) {
-      return error('Use a webhook created for a Discord text channel.', 422);
-    }
-  } catch {
+  const verification = await verifyDiscordSubscription(webhook);
+  if (verification === 'invalid') {
+    return error('Discord could not verify this webhook. Check the URL or copy a new one.', 422);
+  }
+  if (verification === 'unavailable') {
     return error('Discord is temporarily unavailable. Try again shortly.', 503);
   }
 

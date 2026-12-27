@@ -172,6 +172,8 @@ Separate webhook URLs with commas and restart the server after editing the envir
 
 Visitors can subscribe at `/discord-alerts`. The server stores their webhook URLs in `data/discord_subscriptions.json` and delivers alerts through the five-minute background poller. Run a single app instance with a writable, persistent `data/` directory so subscriptions and delivery history survive deployments.
 
+To manage those subscriptions on a separate subdomain, deploy the [LootOps Webhook Admin](admin/README.md).
+
 ---
 
 ## 🔒 Verification & Health Check

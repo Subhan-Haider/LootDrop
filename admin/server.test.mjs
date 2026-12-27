@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import { createAdminServer } from './server.mjs';
+
+test('authorized login, refresh, management, profile, recovery, and logout', async t => {
+  const adminOrigin = 'https://admin.example.test';
+  const site = 'https://www.example.test';
+  const storage = 'https://storage.lootops.me';
+  const token = 'mock.admin.session';
+  const bridgeKey = 'test-bridge-key-used-only-in-mocks';
+  const profile = { uid: '1', email: 'admin@example.test', name: 'Admin', role: 'admin' };
+  let expired = false;
+  let unavailable = false;
+  let recoveryRequested = false;
+  const subscriptions = new Set();
+  const nativeFetch = globalThis.fetch;
+
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const body = options.body ? JSON.parse(options.body) : {};
+    if (url.startsWith(storage)) {
+      assert.equal(options.headers['x-lootops-webhook-admin-key'], undefined);
+      if (unavailable) throw new Error('simulated network outage');
+      if (url === storage + '/auth/login') {
+        assert.equal(options.method, 'POST');
+        if (body.password !== 'correct') return Response.json({}, { status: 401 });
+        return Response.json({ success: true, token, profile: { role: 'admin' } });
+      }
+      if (url === storage + '/auth/forgot-password') {
+        recoveryRequested = true;
+        assert.deepEqual(body, { email: profile.email });
+        return Response.json({ success: true });
+      }
+      assert.equal(url, storage + '/auth/me');
+      assert.equal(options.headers.Authorization, 'Bearer ' + token);
+      if (expired) return Response.json({}, { status: 401 });
+      if (options.method === 'PUT') {
+        assert.deepEqual(body, { name: 'Updated Admin', avatar: 'https://example.test/avatar.jpg' });
+        Object.assign(profile, body);
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({ profile });
+    }
+
+    assert.equal(url, site + '/api/admin/webhooks');
+    assert.equal(options.headers['x-lootops-webhook-admin-key'], bridgeKey);
+    assert.equal(options.headers.Authorization, undefined);
+    if (options.method === 'POST') {
+      assert.equal(body.webhookUrl, 'https://discord.com/api/webhooks/42/private_token');
+      subscriptions.add('42');
+    }
+    if (options.method === 'DELETE') subscriptions.delete(body.id);
+    return Response.json({ subscriptions: Array.from(subscriptions), configured: [] });
+  });
+
+  const server = createAdminServer({ adminUrl: adminOrigin, siteUrl: site, bridgeKey });
+  t.after(() => server.close());
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const call = (path, { fields, cookie, origin = adminOrigin } = {}) => nativeFetch(base + path, {
+    method: fields ? 'POST' : 'GET',
+    redirect: 'manual',
+    headers: { Origin: origin, ...(cookie && { Cookie: cookie }) },
+    body: fields ? new URLSearchParams(fields) : undefined,
+  });
+
+  const credentials = { email: profile.email, password: 'correct' };
+  assert.equal((await call('/')).headers.get('location'), '/login');
+  assert.equal((await call('/register')).status, 404);
+  assert.equal((await call('/login', { fields: credentials, origin: site })).status, 403);
+  assert.equal((await call('/login', { fields: { ...credentials, email: 'invalid' } })).status, 400);
+  assert.equal((await call('/login', { fields: { ...credentials, password: 'incorrect' } })).status, 401);
+
+  profile.role = 'member';
+  const denied = await call('/login', { fields: credentials });
+  assert.equal(denied.status, 403);
+  assert.match(denied.headers.get('set-cookie'), /Max-Age=0/);
+  profile.role = 'admin';
+
+  const signedIn = await call('/login', { fields: credentials });
+  assert.equal(signedIn.status, 303);
+  const session = signedIn.headers.get('set-cookie');
+  assert.match(session, /^__Host-lootops_admin=mock\.admin\.session; Path=\/; HttpOnly; SameSite=Strict; Max-Age=\d+; Secure$/);
+  const cookie = session.split(';')[0];
+  assert.match(await (await call('/', { cookie })).text(), /Discord webhooks/);
+  assert.equal((await call('/webhooks/add', {
+    cookie, fields: { webhookUrl: 'https://discord.com/api/webhooks/42/private_token' },
+  })).status, 303);
+  const refreshed = await (await call('/', { cookie })).text();
+  assert.match(refreshed, /Remove webhook 42/);
+  assert.doesNotMatch(refreshed, /private_token|mock\.admin\.session/);
+  assert.equal((await call('/webhooks/remove', { cookie, fields: { id: '42' } })).status, 303);
+  assert.equal(subscriptions.size, 0);
+
+  const edited = await call('/profile', { cookie, fields: {
+    name: 'Updated Admin', avatar: 'https://example.test/avatar.jpg', role: 'superadmin',
+  } });
+  assert.equal(edited.status, 303);
+  assert.match(await (await call('/', { cookie })).text(), /Updated Admin/);
+  const recovery = await call('/forgot-password', { fields: { email: profile.email } });
+  assert.equal(recovery.status, 200);
+  assert.match(await recovery.text(), /check your inbox/);
+  assert.equal(recoveryRequested, true);
+
+  unavailable = true;
+  assert.equal((await call('/', { cookie })).status, 503);
+  unavailable = false;
+  profile.role = 'member';
+  assert.equal((await call('/webhooks/add', { cookie, fields: { webhookUrl: 'blocked' } })).status, 403);
+  profile.role = 'admin';
+  expired = true;
+  const expiredPage = await call('/webhooks/remove', { cookie, fields: { id: '42' } });
+  assert.equal(expiredPage.status, 401);
+  assert.match(expiredPage.headers.get('set-cookie'), /Max-Age=0/);
+  const loggedOut = await call('/logout', { cookie, fields: {} });
+  assert.equal(loggedOut.headers.get('location'), '/login?notice=logged-out');
+  assert.match(loggedOut.headers.get('set-cookie'), /Max-Age=0/);
+});
