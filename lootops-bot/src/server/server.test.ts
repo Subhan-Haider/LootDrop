@@ -10,7 +10,7 @@ import {
   type IncCounterReq,
   type IncCounterRsp,
 } from '../shared/api.ts'
-import {onReq, postFreeGamesToReddit} from './server.ts'
+import {eligible, onReq} from './server.ts'
 
 let server: Server
 let serverURL: string
@@ -92,8 +92,26 @@ test('404', async () => {
   })
 })
 
-test('postFreeGamesToReddit execution test', async () => {
-  const result = await postFreeGamesToReddit('test_subreddit')
-  assert.equal(typeof result.posted, 'number')
-  assert.equal(typeof result.total, 'number')
+test('only active direct giveaways qualify for alerts', () => {
+  const game = {
+    id: '1',
+    title: 'Example',
+    storeName: 'Steam',
+    storeUrl: 'https://store.steampowered.com/app/123/',
+    currentPrice: 0,
+    isGiveaway: true,
+    gameType: 'giveaway',
+    promotionEnd: new Date(1000).toISOString(),
+  }
+  assert.ok(eligible(game, 500))
+  assert.ok(!eligible(game, 1000))
+  for (const change of [
+    {promotionEnd: null},
+    {promotionStart: new Date(800).toISOString()},
+    {gameType: 'free-to-play'},
+    {currentPrice: 2},
+    {storeUrl: 'https://example.com/app/123'},
+  ]) {
+    assert.ok(!eligible({...game, ...change}, 500))
+  }
 })
