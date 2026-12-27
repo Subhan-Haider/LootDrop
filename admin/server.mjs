@@ -188,7 +188,8 @@ export function createAdminServer({ adminUrl, siteUrl, bridgeKey }) {
   return createServer({ requestTimeout: 15000 }, async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
-    response.setHeader('Referrer-Policy', 'no-referrer');
+    // Preserve the browser's Origin header for same-origin form submissions.
+    response.setHeader('Referrer-Policy', 'same-origin');
     response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     if (secure) response.setHeader('Strict-Transport-Security', 'max-age=31536000');
     try {

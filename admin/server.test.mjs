@@ -67,6 +67,7 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
 
   const credentials = { email: profile.email, password: 'correct' };
   assert.equal((await call('/')).headers.get('location'), '/login');
+  assert.equal((await call('/login')).headers.get('referrer-policy'), 'same-origin');
   assert.equal((await call('/register')).status, 404);
   assert.equal((await call('/login', { fields: credentials, origin: site })).status, 403);
   assert.equal((await call('/login', { fields: { ...credentials, email: 'invalid' } })).status, 400);
