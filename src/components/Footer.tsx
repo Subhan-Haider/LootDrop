@@ -277,14 +277,12 @@ export function Footer() {
               >
                 Privacy Policy
               </Link>
-              <a
-                href="https://support.subhanh.com/"
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/discord-alerts"
                 className="flex items-center justify-center min-h-[44px] py-1 text-[#68736B] hover:text-[#15803D] active:text-[#15803D] transition-colors leading-tight text-center"
               >
-                Contact
-              </a>
+                Discord Alerts
+              </Link>
             </div>
           </div>
         </div>

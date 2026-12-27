@@ -161,9 +161,16 @@ PORT=3000
 # Canonical Site URL
 NEXT_PUBLIC_SITE_URL=https://lootops.me
 
-# Discord Webhook for Free Game alerts (Optional)
-DISCORD_WEBHOOK_URL=https://discordapp.com/api/webhooks/...
+# Discord webhooks for free-game alerts (optional)
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/123/first_token,https://discord.com/api/webhooks/456/second_token
+
+# Discord webhooks for admin visitor alerts (optional, use private admin channels)
+ADMIN_DISCORD_WEBHOOK_URL=
 ```
+
+Separate webhook URLs with commas and restart the server after editing the environment. If you also set `DISCORD_WEBHOOK_URLS` or `ADMIN_DISCORD_WEBHOOK_URLS`, the app combines the lists and removes duplicate destinations.
+
+Visitors can subscribe at `/discord-alerts`. The server stores their webhook URLs in `data/discord_subscriptions.json` and delivers alerts through the five-minute background poller. Run a single app instance with a writable, persistent `data/` directory so subscriptions and delivery history survive deployments.
 
 ---
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Shield, Lock, EyeOff } from 'lucide-react';
@@ -67,7 +68,18 @@ export default function PrivacyPage() {
 
           <section className="space-y-3">
             <h2 className="text-lg sm:text-xl font-bold text-[#17211B]">
-              4. Contact
+              4. Discord Alerts
+            </h2>
+            <p>
+              When you subscribe to Discord alerts, LootOps stores the webhook URL you submit so it can post free-game alerts to your channel. To remove the saved URL, enter it on the{' '}
+              <Link href="/discord-alerts" className="font-bold text-[#15803D] hover:underline">Discord Alerts page</Link>{' '}
+              and choose Unsubscribe.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-lg sm:text-xl font-bold text-[#17211B]">
+              5. Contact
             </h2>
             <p>
               If you have any questions or feedback regarding our privacy practices, please contact us at{' '}

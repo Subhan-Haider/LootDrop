@@ -1,0 +1,55 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { getDiscordWebhooks } from './discord-webhooks';
+
+const subscriptionsFile = path.join(process.cwd(), 'data', 'discord_subscriptions.json');
+
+export function parseDiscordSubscription(value: unknown) {
+  if (typeof value !== 'string' || value.length > 512) return null;
+
+  const match = /^https:\/\/discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/(\d+)\/([\w-]+)\/?$/i.exec(value.trim());
+  if (!match) return null;
+
+  return { webhookId: match[1], url: 'https://discord.com/api/webhooks/' + match[1] + '/' + match[2] };
+}
+
+function readSubscriptions(): Record<string, string> {
+  try {
+    return JSON.parse(fs.readFileSync(subscriptionsFile, 'utf8'));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    throw error;
+  }
+}
+
+function writeSubscriptions(subscriptions: Record<string, string>) {
+  fs.mkdirSync(path.dirname(subscriptionsFile), { recursive: true });
+  const temporaryFile = subscriptionsFile + '.tmp';
+  fs.writeFileSync(temporaryFile, JSON.stringify(subscriptions), { mode: 0o600 });
+  fs.renameSync(temporaryFile, subscriptionsFile);
+}
+
+export function getSubscribedDiscordWebhooks() {
+  try {
+    return getDiscordWebhooks(...Object.values(readSubscriptions()));
+  } catch {
+    console.warn('[Discord Subscriptions] Could not read subscriptions');
+    return [];
+  }
+}
+
+export function saveDiscordSubscription(webhookId: string, url: string) {
+  const subscriptions = readSubscriptions();
+  if (subscriptions[webhookId] === url) return;
+
+  subscriptions[webhookId] = url;
+  writeSubscriptions(subscriptions);
+}
+
+export function removeDiscordSubscription(webhookId: string, url: string) {
+  const subscriptions = readSubscriptions();
+  if (subscriptions[webhookId] !== url) return;
+
+  delete subscriptions[webhookId];
+  writeSubscriptions(subscriptions);
+}

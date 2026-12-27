@@ -1,29 +1,37 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { POST, getAdminDiscordWebhookUrl } from '@/app/api/track-visit/route';
+import { POST } from '@/app/api/track-visit/route';
+import { POST as visit } from '@/app/api/visit/route';
 import { NextRequest } from 'next/server';
 
 describe('Admin Visitor Discord Notification Tracker', () => {
-  const origEnv = process.env.ADMIN_DISCORD_WEBHOOK_URL;
-
   beforeEach(() => {
-    vi.restoreAllMocks();
-    process.env.ADMIN_DISCORD_WEBHOOK_URL =
-      'https://discord.com/api/webhooks/1234567890/test_admin_webhook_token';
+    vi.stubEnv('ADMIN_DISCORD_WEBHOOK_URLS', undefined);
+    vi.stubEnv('ADMIN_DISCORD_WEBHOOK_URL', 'https://discord.com/api/webhooks/1234567890/test_admin_webhook_token');
   });
 
   afterEach(() => {
-    process.env.ADMIN_DISCORD_WEBHOOK_URL = origEnv;
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
-  it('safely extracts and cleans ADMIN_DISCORD_WEBHOOK_URL from .env', () => {
-    process.env.ADMIN_DISCORD_WEBHOOK_URL =
-      '  https://discord.com/api/webhooks/123/token.  ';
-    expect(getAdminDiscordWebhookUrl()).toBe(
-      'https://discord.com/api/webhooks/123/token'
-    );
+  it('sends the same visitor alert to all admin destinations even if one fails', async () => {
+    const first = 'https://discord.com/api/webhooks/123/token';
+    const second = 'https://discord.com/api/webhooks/456/token';
+    vi.stubEnv('ADMIN_DISCORD_WEBHOOK_URL', ` ${first}. ,${second},${second}`);
+    const fetchSpy = vi.spyOn(global, 'fetch')
+      .mockRejectedValueOnce(new Error('Connection failed'))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
 
-    delete process.env.ADMIN_DISCORD_WEBHOOK_URL;
-    expect(getAdminDiscordWebhookUrl()).toBeNull();
+    const response = await visit(new NextRequest('http://localhost:3000/api/visit', {
+      method: 'POST',
+      body: JSON.stringify({ path: '/deals' }),
+    }));
+
+    expect(await response.json()).toEqual({ ok: true });
+    expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([first, second]);
+    expect(fetchSpy.mock.calls[0][1]?.body).toEqual(
+      fetchSpy.mock.calls[1][1]?.body
+    );
   });
 
   it('safely skips notification if ADMIN_DISCORD_WEBHOOK_URL is missing from .env', async () => {
