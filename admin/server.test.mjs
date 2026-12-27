@@ -74,7 +74,12 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   profile.role = 'member';
   const denied = await call('/login', { fields: credentials });
   assert.equal(denied.status, 403);
+  assert.match(await denied.text(), /returned the role “member”/);
   assert.match(denied.headers.get('set-cookie'), /Max-Age=0/);
+  delete profile.role;
+  const missingRole = await call('/login', { fields: credentials });
+  assert.equal(missingRole.status, 403);
+  assert.match(await missingRole.text(), /did not return an account role/);
   profile.role = 'admin';
 
   const signedIn = await call('/login', { fields: credentials });

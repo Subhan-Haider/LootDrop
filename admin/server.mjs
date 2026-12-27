@@ -71,8 +71,13 @@ export function createAdminServer({ adminUrl, siteUrl }) {
   const adminOrigin = origin(adminUrl);
   const webhookEndpoint = origin(siteUrl) + '/api/admin/webhooks';
   const secure = adminOrigin.startsWith('https:');
-  function webhooks(token, method, body) {
-    return requestJson(webhookEndpoint, { method, body, headers: { Authorization: 'Bearer ' + token } });
+  async function webhooks(token, method, body) {
+    try {
+      return await requestJson(webhookEndpoint, { method, body, headers: { Authorization: 'Bearer ' + token } });
+    } catch (error) {
+      if (error.status !== 403) throw error;
+      throw new ServiceError('The main LootOps server could not confirm your admin role. Check the deployed versions of both services.', 403);
+    }
   }
 
   async function renderDashboard(response, token, profile, message, status = 200) {
@@ -193,7 +198,7 @@ export function createAdminServer({ adminUrl, siteUrl }) {
       await handle(request, response);
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
-        const message = error.status === 403 ? 'Administrator access is required.' : 'Your session expired. Sign in again.';
+        const message = error.status === 403 ? error.message : 'Your session expired. Sign in again.';
         return send(response, error.status, signIn(message, true), { 'Set-Cookie': sessionCookie(secure) });
       }
       const status = error instanceof ServiceError ? error.status : 500;
