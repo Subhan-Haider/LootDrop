@@ -122,10 +122,10 @@ test('authorized login, refresh, management, profile, recovery, and logout', asy
   const testFields = { id: '42', type: 'subscription' };
   const tested = await call('/webhooks/test', { cookie, fields: testFields });
   assert.equal(tested.headers.get('location'), '/?notice=webhook-tested');
-  assert.match(await (await call('/?notice=webhook-tested', { cookie })).text(), /Test message delivered to Discord/);
+  assert.match(await (await call('/?notice=webhook-tested', { cookie })).text(), /Test message delivered to the webhook/);
   const rejectedTest = await call('/webhooks/test', { cookie, fields: testFields });
   assert.equal(rejectedTest.status, 422);
-  assert.match(await rejectedTest.text(), /Discord rejected the test/);
+  assert.match(await rejectedTest.text(), /The provider rejected the test/);
   assert.equal(testsSent, 2);
   assert.equal((await call('/webhooks/remove', { cookie, fields: { id: '42' } })).status, 303);
   assert.equal(subscriptions.size, 0);

@@ -240,4 +240,51 @@ describe('Discord alert subscriptions', () => {
     expect((await backupRequest({ action: 'import', backup })).status).toBe(422);
     expect(fs.existsSync(keyPath)).toBe(false);
   });
+
+  it('confirms, delivers, tests and removes a LootOps Cloud subscription', async () => {
+    const cloudUrl = 'https://server.lootops.me/api/v1/notifications/webhook/sample-channel/private_token';
+    const subscriptionsPath = path.join(storage, 'data', 'discord_subscriptions.json');
+    fs.writeFileSync(subscriptionsPath, '{}');
+    vi.stubEnv('DISCORD_WEBHOOK_URL', undefined);
+    vi.stubEnv('DISCORD_WEBHOOK_URLS', undefined);
+    vi.useFakeTimers();
+
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url, options) => {
+      if (url === 'https://storage.lootops.me/auth/me') return Response.json({ role: 'admin' });
+      expect(url).toBe(cloudUrl);
+      expect(options).toMatchObject({ method: 'POST', redirect: 'error' });
+      return Response.json({ ok: true }, { status: 201 });
+    });
+    expect((await routes.POST(submission(cloudUrl.replace('/webhook/', '/preview/')))).status).toBe(400);
+    expect((await routes.POST(submission(cloudUrl.replace('server.lootops.me', 'example.invalid')))).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await routes.POST(submission(cloudUrl))).status).toBe(200);
+    expect(JSON.parse(fs.readFileSync(subscriptionsPath, 'utf8'))).toEqual({ 'cloud:sample-channel': cloudUrl });
+
+    const game = {
+      title: 'Cloud giveaway', storeName: 'Steam', isGiveaway: true,
+      currentPrice: 0, discountPercent: 100, storeUrl: 'https://store.steampowered.com/app/123',
+    } as GameItem;
+    const sent = notify([game]);
+    await vi.runAllTimersAsync();
+    expect((await sent).sentCount).toBe(1);
+    expect((await notify([game])).sentCount).toBe(0);
+
+    const tested = await adminRoutes.POST(new Request('http://localhost/api/admin/webhooks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer mock.admin.session' },
+      body: JSON.stringify({ action: 'test', type: 'subscription', id: 'cloud:sample-channel' }),
+    }));
+    expect(tested.status).toBe(200);
+    const messages = fetchMock.mock.calls.filter(([url]) => url === cloudUrl)
+      .map(([, options]) => JSON.parse(String(options?.body)));
+    expect(messages.map(message => message.title)).toEqual([
+      'LootOps alerts connected', 'Cloud giveaway', 'LootOps webhook test',
+    ]);
+    expect(messages[1]).toEqual({
+      title: 'Cloud giveaway', message: 'Free to keep on Steam.', url: game.storeUrl, source: 'LootOps',
+    });
+    expect((await routes.DELETE(submission(cloudUrl, 'DELETE'))).status).toBe(200);
+    expect(JSON.parse(fs.readFileSync(subscriptionsPath, 'utf8'))).toEqual({});
+  });
 });

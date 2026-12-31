@@ -2,13 +2,15 @@ import { NextResponse } from 'next/server';
 import { exportDiscordBackup, importDiscordBackup } from '@/lib/discord-backups';
 import { getDiscordWebhooks } from '@/lib/discord-webhooks';
 import {
-  getDiscordSubscriptionUrl,
+  getWebhookSubscription,
+  isWebhookSubscriptionId,
   listDiscordSubscriptionIds,
-  parseDiscordSubscription,
+  parseWebhookSubscription,
   removeDiscordSubscriptionById,
   saveDiscordSubscription,
-  verifyDiscordSubscription,
+  verifyWebhookSubscription,
 } from '@/lib/discord-subscriptions';
+import { sendLootOpsCloudNotification } from '@/lib/lootops-cloud-webhooks';
 
 function reply(body: object, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -68,17 +70,29 @@ export async function GET(request: Request) {
 }
 
 async function sendTest({ id, type, thread = null }: { id?: unknown; type?: unknown; thread?: unknown }) {
-  if (typeof id !== 'string' || !/^\d{1,25}$/.test(id)
+  if (!isWebhookSubscriptionId(id)
       || (type !== 'subscription' && type !== 'Free games' && type !== 'Visitor alerts')
       || (thread !== null && (typeof thread !== 'string' || !/^\d{1,25}$/.test(thread)))) {
     return reply({ error: 'Invalid webhook selection' }, 400);
   }
 
   try {
+    const subscription = type === 'subscription' ? getWebhookSubscription(id) : null;
     const savedUrl = type === 'subscription'
-      ? getDiscordSubscriptionUrl(id)
+      ? subscription?.url
       : getConfiguredWebhooks().find(webhook => webhook.id === id && webhook.type === type && webhook.thread === thread)?.url;
     if (!savedUrl) return reply({ error: 'Webhook not found' }, 404);
+
+    if (subscription?.provider === 'cloud') {
+      const status = await sendLootOpsCloudNotification(savedUrl, {
+        title: 'LootOps webhook test',
+        message: 'This is a test notification from the LootOps admin dashboard.',
+      });
+      if (status === 201) return reply({ ok: true });
+      if (status === 429) return reply({ error: 'Webhook provider rate limited the test message' }, 429);
+      if (status < 500) return reply({ error: 'Webhook provider rejected the test message' }, 422);
+      return reply({ error: 'Could not confirm delivery' }, 503);
+    }
 
     const destination = new URL(savedUrl);
     destination.searchParams.set('wait', 'true');
@@ -121,15 +135,15 @@ export async function POST(request: Request) {
     }
   }
   if (body?.action === 'test') return sendTest(body);
-  const webhook = parseDiscordSubscription(body?.webhookUrl);
-  if (!webhook) return reply({ error: 'Invalid Discord webhook URL' }, 400);
+  const webhook = parseWebhookSubscription(body?.webhookUrl);
+  if (!webhook) return reply({ error: 'Paste a Discord or LootOps Cloud webhook URL' }, 400);
 
-  const verification = await verifyDiscordSubscription(webhook);
-  if (verification === 'invalid') return reply({ error: 'Discord could not verify this webhook' }, 422);
-  if (verification === 'unavailable') return reply({ error: 'Discord is unavailable' }, 503);
+  const verification = await verifyWebhookSubscription(webhook);
+  if (verification === 'invalid') return reply({ error: 'Could not verify this webhook' }, 422);
+  if (verification === 'unavailable') return reply({ error: 'Webhook provider is unavailable' }, 503);
 
   try {
-    saveDiscordSubscription(webhook.webhookId, webhook.url);
+    saveDiscordSubscription(webhook.subscriptionId, webhook.url);
     return reply({ ok: true });
   } catch {
     return reply({ error: 'Could not save the subscription' }, 503);
@@ -142,7 +156,7 @@ export async function DELETE(request: Request) {
 
   const body = await request.json().catch(() => null);
   const id = body?.id;
-  if (typeof id !== 'string' || !/^\d{1,25}$/.test(id)) return reply({ error: 'Invalid webhook ID' }, 400);
+  if (!isWebhookSubscriptionId(id)) return reply({ error: 'Invalid webhook ID' }, 400);
 
   try {
     removeDiscordSubscriptionById(id);

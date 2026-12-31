@@ -2,7 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { GameItem } from '@/types/game';
 import { getDiscordWebhooks } from './discord-webhooks';
-import { getSubscribedDiscordWebhooks } from './discord-subscriptions';
+import { getSubscribedWebhooks } from './discord-subscriptions';
+import { sendLootOpsCloudNotification } from './lootops-cloud-webhooks';
 
 const TRACKER_FILE = path.join(process.cwd(), 'data', 'notified_discord.json');
 const DELIVERY_BATCH_SIZE = 10;
@@ -144,6 +145,19 @@ export async function sendDiscordFreeGameEmbed(
   }
 }
 
+async function sendCloudFreeGameAlert(url: string, game: GameItem) {
+  try {
+    const status = await sendLootOpsCloudNotification(url, {
+      title: game.title,
+      message: `Free to keep on ${game.storeName}.`,
+      url: game.storeUrl,
+    });
+    return status === 201;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Inspects a list of games, detects new official Steam / Epic Games Store free games,
  * and notifies Discord via webhook. Avoids duplicate notifications.
@@ -164,10 +178,10 @@ async function deliverFreeGameNotifications(
 ) {
   const configuredWebhooks = getFreeGameDiscordWebhooks();
   const configuredIds = new Set(configuredWebhooks.map(webhook => webhook.id));
-  const subscriptions = forceNotify ? [] : getSubscribedDiscordWebhooks()
+  const subscriptions = forceNotify ? [] : getSubscribedWebhooks()
     .filter(webhook => !configuredIds.has(webhook.id));
   const webhooks = [
-    ...configuredWebhooks.map(webhook => ({ ...webhook, subscribed: false })),
+    ...configuredWebhooks.map(webhook => ({ ...webhook, subscribed: false, provider: 'discord' as const })),
     ...subscriptions.map(webhook => ({ ...webhook, subscribed: true })),
   ];
   if (webhooks.length === 0) return { sentCount: 0, notifiedTitles: [] };
@@ -189,8 +203,11 @@ async function deliverFreeGameNotifications(
     for (let index = 0; index < pending.length; index += DELIVERY_BATCH_SIZE) {
       const batch = pending.slice(index, index + DELIVERY_BATCH_SIZE);
       const deliveries = await Promise.all(batch.map(async webhook => {
-        const url = webhook.subscribed ? webhook.url + '?wait=true' : webhook.url;
-        const success = await sendDiscordFreeGameEmbed(url, game);
+        const url = new URL(webhook.url);
+        if (webhook.subscribed && webhook.provider === 'discord') url.searchParams.set('wait', 'true');
+        const success = webhook.provider === 'cloud'
+          ? await sendCloudFreeGameAlert(webhook.url, game)
+          : await sendDiscordFreeGameEmbed(webhook.subscribed ? url.href : webhook.url, game);
         if (success) notifiedKeys.add(`${webhook.id}:${key}`);
         return success;
       }));

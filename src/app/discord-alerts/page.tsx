@@ -7,7 +7,7 @@ import { DiscordSubscriptionForm } from '@/components/DiscordSubscriptionForm';
 
 export const metadata: Metadata = {
   title: 'Discord Alerts | LootOps',
-  description: 'Get free-game alerts for Steam and Epic Games Store in your Discord channel.',
+  description: 'Get free-game alerts for Steam and Epic Games Store in Discord or LootOps Cloud.',
   alternates: { canonical: '/discord-alerts' },
 };
 
@@ -25,14 +25,14 @@ export default function DiscordAlertsPage() {
               Discord Alerts
             </h1>
             <p className="mt-4 max-w-sm text-[0.95rem] leading-7 text-[#4f6256]">
-              Send free-game alerts from Steam and Epic Games Store straight to your Discord channel.
+              Send free-game alerts from Steam and Epic Games Store to Discord or LootOps Cloud.
             </p>
             <DiscordSubscriptionForm />
           </section>
 
           <aside aria-labelledby="discord-alert-preview" className="relative isolate flex min-w-0 flex-col justify-center overflow-hidden border-t border-[#244d39] bg-[#112d21] px-5 py-8 text-white sm:p-10 lg:border-t-0 lg:border-l lg:p-12">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,#2d5e43_0%,transparent_65%)]" />
-            <h2 id="discord-alert-preview" className="text-xl font-extrabold tracking-tight">Alert preview</h2>
+            <h2 id="discord-alert-preview" className="text-xl font-extrabold tracking-tight">Discord alert preview</h2>
             <div className="mt-5 overflow-hidden rounded-2xl border border-white/15 bg-[#163529] shadow-[0_20px_44px_-18px_#081d14]">
               <div className="flex items-center gap-2 border-b border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-[#d6e8de] sm:px-5">
                 <Hash aria-hidden="true" className="size-4 text-[#a8c5b5]" />

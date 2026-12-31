@@ -90,7 +90,7 @@ export function dashboard(profile, webhooks, message, error = false) {
         <section class="panel">
           <h2>Free-game subscriptions</h2>
           <form class="add" action="/webhooks/add" method="post">
-            <label>Discord webhook URL<input name="webhookUrl" type="password" inputmode="url" autocomplete="off" maxlength="512" placeholder="https://discord.com/api/webhooks/…" required></label>
+            <label>Discord or LootOps Cloud webhook URL<input name="webhookUrl" type="password" inputmode="url" autocomplete="off" maxlength="512" placeholder="Paste a webhook URL" required></label>
             <button type="submit">Add webhook</button>
           </form>
           ${subscriptions.length ? `<ul class="rows">${subscriptions.map(id => `

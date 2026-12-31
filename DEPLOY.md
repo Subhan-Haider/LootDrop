@@ -175,7 +175,7 @@ Separate webhook URLs with commas and restart the server after editing the envir
 
 Set `NEXT_PUBLIC_LOOTOPS_ANALYTICS=true` at build time if you want to load the Storage analytics script in the browser. Browsers with tracking protection may block its requests.
 
-Visitors can subscribe at `/discord-alerts`. The server stores their webhook URLs in `data/discord_subscriptions.json` and delivers alerts through the five-minute background poller. Run a single app instance with a writable, persistent `data/` directory so subscriptions and delivery history survive deployments.
+Visitors can subscribe with a Discord or LootOps Cloud Notifications webhook at `/discord-alerts`. For LootOps Cloud, copy the private URL from **Notifications → Channels**. The server sends a confirmation message to that channel when it subscribes. The server stores subscription URLs in `data/discord_subscriptions.json` and delivers alerts through the five-minute background poller. Run a single app instance with a writable, persistent `data/` directory so subscriptions and delivery history survive deployments.
 
 To manage those subscriptions on a separate subdomain, deploy the [LootOps Webhook Admin](admin/README.md).
 

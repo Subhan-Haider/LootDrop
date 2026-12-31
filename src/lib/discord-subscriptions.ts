@@ -1,16 +1,41 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { getDiscordWebhooks } from './discord-webhooks';
+import { sendLootOpsCloudNotification } from './lootops-cloud-webhooks';
 
 const subscriptionsFile = path.join(process.cwd(), 'data', 'discord_subscriptions.json');
 
-export function parseDiscordSubscription(value: unknown) {
+export function parseWebhookSubscription(value: unknown) {
   if (typeof value !== 'string' || value.length > 512) return null;
 
-  const match = /^https:\/\/discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/(\d+)\/([\w-]+)\/?$/i.exec(value.trim());
-  if (!match) return null;
+  const trimmed = value.trim();
+  const cloud = /^https:\/\/server\.lootops\.me\/api\/v1\/notifications\/webhook\/([\w-]{1,128})\/([\w-]{1,256})\/?$/.exec(trimmed);
+  if (cloud) {
+    const id = 'cloud:' + cloud[1];
+    return {
+      provider: 'cloud' as const, subscriptionId: id, id,
+      url: 'https://server.lootops.me/api/v1/notifications/webhook/' + cloud[1] + '/' + cloud[2],
+    };
+  }
 
-  return { webhookId: match[1], url: 'https://discord.com/api/webhooks/' + match[1] + '/' + match[2] };
+  const discord = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/(\d{1,25})\/([\w-]+)\/?(?:\?([^\s#]*))?$/i.exec(trimmed);
+  if (!discord) return null;
+
+  const params = new URLSearchParams(discord[3]);
+  const threads = params.getAll('thread_id');
+  const thread = threads[0] ?? null;
+  if (threads.length > 1 || (thread !== null && !/^\d{1,25}$/.test(thread))) return null;
+  const webhookId = discord[1];
+  const url = 'https://discord.com/api/webhooks/' + webhookId + '/' + discord[2];
+  return {
+    provider: 'discord' as const, webhookId,
+    subscriptionId: thread ? webhookId + ':' + thread : webhookId,
+    id: JSON.stringify([webhookId, thread]),
+    url: thread ? url + '?thread_id=' + thread : url,
+  };
+}
+
+export function isWebhookSubscriptionId(id: unknown): id is string {
+  return typeof id === 'string' && /^(?:\d{1,25}(?::\d{1,25})?|cloud:[\w-]{1,128})$/.test(id);
 }
 
 function readSubscriptions(): Record<string, string> {
@@ -29,9 +54,9 @@ function writeSubscriptions(subscriptions: Record<string, string>) {
   fs.renameSync(temporaryFile, subscriptionsFile);
 }
 
-export function getSubscribedDiscordWebhooks() {
+export function getSubscribedWebhooks() {
   try {
-    return getDiscordWebhooks(...Object.values(readSubscriptions()));
+    return Object.values(readSubscriptions()).map(parseWebhookSubscription).filter(webhook => webhook !== null);
   } catch {
     console.warn('[Discord Subscriptions] Could not read subscriptions');
     return [];
@@ -58,8 +83,8 @@ export function listDiscordSubscriptionIds() {
   return Object.keys(readSubscriptions());
 }
 
-export function getDiscordSubscriptionUrl(id: string) {
-  return parseDiscordSubscription(readSubscriptions()[id])?.url;
+export function getWebhookSubscription(id: string) {
+  return parseWebhookSubscription(readSubscriptions()[id]);
 }
 
 export function listDiscordSubscriptionUrls() {
@@ -67,14 +92,14 @@ export function listDiscordSubscriptionUrls() {
 }
 
 export function restoreDiscordSubscriptions(urls: unknown[]) {
-  const records = urls.map(parseDiscordSubscription);
+  const records = urls.map(parseWebhookSubscription);
   if (records.some(record => record === null)) return null;
 
   const subscriptions = readSubscriptions();
   let added = 0;
   for (const record of records) {
-    if (!record || Object.hasOwn(subscriptions, record.webhookId)) continue;
-    subscriptions[record.webhookId] = record.url;
+    if (!record || Object.hasOwn(subscriptions, record.subscriptionId)) continue;
+    subscriptions[record.subscriptionId] = record.url;
     added++;
   }
   if (added > 0) writeSubscriptions(subscriptions);
@@ -88,9 +113,19 @@ export function removeDiscordSubscriptionById(webhookId: string) {
   writeSubscriptions(subscriptions);
 }
 
-export async function verifyDiscordSubscription(webhook: { webhookId: string; url: string }) {
+export async function verifyWebhookSubscription(webhook: NonNullable<ReturnType<typeof parseWebhookSubscription>>) {
   try {
-    const response = await fetch(webhook.url, {
+    if (webhook.provider === 'cloud') {
+      const status = await sendLootOpsCloudNotification(webhook.url, {
+        title: 'LootOps alerts connected',
+        message: 'This channel will receive alerts for free Steam and Epic Games Store giveaways.',
+      });
+      if (status === 201) return 'verified';
+      return status < 500 && status !== 429 ? 'invalid' : 'unavailable';
+    }
+
+    const url = webhook.url.split('?')[0];
+    const response = await fetch(url, {
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.timeout(5000),

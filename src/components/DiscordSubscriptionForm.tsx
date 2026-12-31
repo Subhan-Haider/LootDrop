@@ -35,7 +35,7 @@ export function DiscordSubscriptionForm() {
       setFeedback({
         message: remove
           ? 'This webhook is no longer subscribed through LootOps.'
-          : 'You’re subscribed. Watch your Discord channel for free-game alerts.',
+          : 'You’re subscribed. Watch your channel for free-game alerts.',
         error: false,
       });
     } catch {
@@ -48,10 +48,10 @@ export function DiscordSubscriptionForm() {
   return (
     <form method="post" className="mt-7 border-t border-[#e5ece4] pt-6" onSubmit={submit}>
       <label htmlFor="discord-webhook" className="block text-sm font-bold text-[#14271c]">
-        Discord webhook URL
+        Discord or LootOps Cloud webhook URL
       </label>
       <p id="discord-webhook-help" className="mt-1.5 text-sm leading-6 text-[#4f6256]">
-        Paste a webhook URL from your Discord text channel.
+        Paste your Discord webhook URL or copy one from LootOps Cloud Notifications. LootOps Cloud sends a confirmation to your channel.
       </p>
       <div className="mt-3 flex min-h-14 items-center gap-2 rounded-xl border border-[#cfddd1] bg-[#f7faf6] pl-3 focus-within:border-[#218049] focus-within:ring-2 focus-within:ring-[#c3eed0] sm:gap-3 sm:pl-4">
         <Link2 aria-hidden="true" className="size-4 shrink-0 text-[#4c735b]" />
@@ -62,7 +62,7 @@ export function DiscordSubscriptionForm() {
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="https://discord.com/…"
+          placeholder="https://…"
           maxLength={512}
           required
           value={webhookUrl}

@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import {
-  parseDiscordSubscription,
+  parseWebhookSubscription,
   removeDiscordSubscription,
   saveDiscordSubscription,
-  verifyDiscordSubscription,
+  verifyWebhookSubscription,
 } from '@/lib/discord-subscriptions';
 
 let rateWindow = 0;
@@ -49,7 +49,7 @@ async function readWebhook(request: Request) {
       }
       body += decoder.decode(value, { stream: true });
     }
-    return parseDiscordSubscription(JSON.parse(body + decoder.decode())?.webhookUrl);
+    return parseWebhookSubscription(JSON.parse(body + decoder.decode())?.webhookUrl);
   } catch {
     return null;
   } finally {
@@ -63,19 +63,19 @@ function error(message: string, status: number) {
 
 export async function POST(request: Request) {
   const webhook = await readWebhook(request);
-  if (!webhook) return error('Paste a full Discord channel webhook URL.', 400);
+  if (!webhook) return error('Paste a full Discord or LootOps Cloud webhook URL.', 400);
   if (!canVerify(request)) return error('Too many attempts. Try again in a minute.', 429);
 
-  const verification = await verifyDiscordSubscription(webhook);
+  const verification = await verifyWebhookSubscription(webhook);
   if (verification === 'invalid') {
-    return error('Discord could not verify this webhook. Check the URL or copy a new one.', 422);
+    return error('Could not verify this webhook. Check the URL or copy a new one.', 422);
   }
   if (verification === 'unavailable') {
-    return error('Discord is temporarily unavailable. Try again shortly.', 503);
+    return error('The webhook provider is temporarily unavailable. Try again shortly.', 503);
   }
 
   try {
-    saveDiscordSubscription(webhook.webhookId, webhook.url);
+    saveDiscordSubscription(webhook.subscriptionId, webhook.url);
     return NextResponse.json({ ok: true });
   } catch {
     return error('LootOps could not save the subscription. Try again shortly.', 503);
@@ -84,10 +84,10 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   const webhook = await readWebhook(request);
-  if (!webhook) return error('Paste a full Discord channel webhook URL.', 400);
+  if (!webhook) return error('Paste a full Discord or LootOps Cloud webhook URL.', 400);
 
   try {
-    removeDiscordSubscription(webhook.webhookId, webhook.url);
+    removeDiscordSubscription(webhook.subscriptionId, webhook.url);
     return NextResponse.json({ ok: true });
   } catch {
     return error('LootOps could not remove the subscription. Try again shortly.', 503);

@@ -11,7 +11,7 @@ const maxBackupSize = 1024 * 1024;
 const notices = {
   'webhook-added': 'Webhook subscribed to free-game alerts.',
   'webhook-removed': 'Webhook subscription removed.',
-  'webhook-tested': 'Test message delivered to Discord.',
+  'webhook-tested': 'Test message delivered to the webhook.',
   'backup-restored': 'Missing subscriptions were restored from the backup.',
   'backup-unchanged': 'This backup has no missing subscriptions to restore.',
   'profile-saved': 'Profile updated.',
@@ -243,14 +243,14 @@ export function createAdminServer({ adminUrl, siteUrl }) {
         const testErrors = {
           400: 'This webhook selection is invalid.',
           404: 'This webhook is no longer configured.',
-          422: 'Discord rejected the test. Check that the webhook can post to its channel.',
-          429: 'Discord rate limited the test. Try again shortly.',
+          422: 'The provider rejected the test. Check that the webhook can post to its channel.',
+          429: 'The provider rate limited the test. Try again shortly.',
         };
-        const message = testErrors[error.status] ?? 'Could not confirm delivery. Check Discord before sending another test.';
+        const message = testErrors[error.status] ?? 'Could not confirm delivery. Check the destination before sending another test.';
         return renderDashboard(response, token, profile, message, error.status || 503);
       }
       const message = error.status === 400 || error.status === 422
-        ? (page === '/profile' ? 'Check the display name and avatar URL.' : 'Check the Discord webhook URL or ID.')
+        ? (page === '/profile' ? 'Check the display name and avatar URL.' : 'Check the webhook URL or ID.')
         : (page === '/profile' ? 'Could not save your profile.' : 'Could not update the webhook on the LootOps server.');
       return renderDashboard(response, token, profile, message, error.status >= 400 ? error.status : 503);
     }
