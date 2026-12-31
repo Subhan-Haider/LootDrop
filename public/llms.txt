@@ -1,0 +1,18 @@
+# LootOps
+
+> LootOps tracks free PC games, limited-time giveaways, and discounts across Steam, Epic Games Store, GOG, and other digital stores.
+
+Free-to-keep giveaways let players keep a game after claiming it during the promotion. Free-to-play games are a separate category. Check the linked store page for current prices, eligibility, and claim deadlines.
+
+## Games and deals
+
+- [LootOps homepage](https://www.lootops.me/): Featured giveaways and deals.
+- [Free games](https://www.lootops.me/free-games): Browse free PC game offers.
+- [Free Steam games](https://www.lootops.me/free-steam-games): Find free games on Steam.
+- [Best free PC games](https://www.lootops.me/best-free-pc-games): Explore free PC game recommendations.
+- [Game deals](https://www.lootops.me/deals): Browse discounted PC games.
+
+## Optional
+
+- [About LootOps](https://www.lootops.me/about): How LootOps works.
+- [Privacy policy](https://www.lootops.me/privacy): How LootOps handles visitor data.
