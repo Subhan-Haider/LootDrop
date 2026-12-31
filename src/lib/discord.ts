@@ -1,47 +1,12 @@
-import fs from 'fs';
-import path from 'path';
 import { GameItem } from '@/types/game';
+import { claimDiscordDelivery, readLegacyDiscordHistory, releaseRejectedDiscordDelivery } from './discord-delivery-history';
 import { getDiscordWebhooks } from './discord-webhooks';
 import { getSubscribedWebhooks } from './discord-subscriptions';
 import { sendLootOpsCloudNotification } from './lootops-cloud-webhooks';
 
-const TRACKER_FILE = path.join(process.cwd(), 'data', 'notified_discord.json');
 const DELIVERY_BATCH_SIZE = 10;
 
-// In-memory set for fast lookup
-const notifiedKeys = new Set<string>();
-let isLoaded = false;
 let pendingNotifications = Promise.resolve();
-
-function loadNotifiedKeys(): void {
-  if (isLoaded) return;
-  try {
-    if (fs.existsSync(TRACKER_FILE)) {
-      const content = fs.readFileSync(TRACKER_FILE, 'utf-8');
-      const array = JSON.parse(content);
-      if (Array.isArray(array)) {
-        for (const k of array) {
-          notifiedKeys.add(k);
-        }
-      }
-    }
-  } catch (err) {
-    console.warn('[Discord Notification] Could not read notified tracking file:', err);
-  }
-  isLoaded = true;
-}
-
-function saveNotifiedKeys(): void {
-  try {
-    const dir = path.dirname(TRACKER_FILE);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(TRACKER_FILE, JSON.stringify(Array.from(notifiedKeys), null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('[Discord Notification] Could not write notified tracking file:', err);
-  }
-}
 
 export function getFreeGameDiscordWebhooks() {
   return getDiscordWebhooks(process.env.DISCORD_WEBHOOK_URLS, process.env.DISCORD_WEBHOOK_URL);
@@ -71,13 +36,9 @@ export function isOfficialFreeGame(item: GameItem): boolean {
   return item.storeName === 'Epic Games Store' || item.storeName === 'Steam';
 }
 
-/**
- * Builds the canonical notification tracking key for an offer.
- */
-function getOfferKey(item: GameItem): string {
-  const normTitle = item.title.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const end = item.promotionEnd ? new Date(item.promotionEnd).toISOString() : 'no-end';
-  return `${item.storeName}:${normTitle}:${end}`;
+function promotionTime(value?: string | null) {
+  const time = value ? Date.parse(value) : NaN;
+  return Number.isFinite(time) ? time : null;
 }
 
 /**
@@ -86,7 +47,7 @@ function getOfferKey(item: GameItem): string {
 export async function sendDiscordFreeGameEmbed(
   webhookUrl: string,
   game: GameItem
-): Promise<boolean> {
+): Promise<boolean | null> {
   const isEpic = game.storeName === 'Epic Games Store';
   // Theme color: Epic Blue (0x0078F2) or Steam Sky Blue (0x66C0F4)
   const embedColor = isEpic ? 0x0078f2 : 0x66c0f4;
@@ -132,7 +93,7 @@ export async function sendDiscordFreeGameEmbed(
       signal: AbortSignal.timeout(10_000),
     });
 
-    await res.body?.cancel();
+    await res.body?.cancel().catch(() => {});
     if (!res.ok) {
       console.warn(`[Discord Notification] Webhook failed with HTTP ${res.status}`);
       return false;
@@ -141,7 +102,7 @@ export async function sendDiscordFreeGameEmbed(
     return true;
   } catch {
     console.error('[Discord Notification] Error sending webhook');
-    return false;
+    return null;
   }
 }
 
@@ -152,9 +113,10 @@ async function sendCloudFreeGameAlert(url: string, game: GameItem) {
       message: `Free to keep on ${game.storeName}.`,
       url: game.storeUrl,
     });
-    return status === 201;
+    if (status >= 200 && status < 300) return true;
+    return status < 500 ? false : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -186,29 +148,35 @@ async function deliverFreeGameNotifications(
   ];
   if (webhooks.length === 0) return { sentCount: 0, notifiedTitles: [] };
 
-  loadNotifiedKeys();
-
+  const legacy = readLegacyDiscordHistory();
   const officialFreeGames = games.filter(isOfficialFreeGame);
   const notifiedTitles: string[] = [];
 
   for (const game of officialFreeGames) {
-    const key = getOfferKey(game);
-    // Existing tracker entries recorded delivery for the entire offer.
-    const previouslyNotified = notifiedKeys.has(key);
+    const title = game.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const identity = `${game.storeName}:${title || game.id}`;
+    const startsAt = promotionTime(game.promotionStart);
+    const endsAt = promotionTime(game.promotionEnd);
+    const legacyKey = `${game.storeName}:${title}:${endsAt === null ? 'no-end' : new Date(endsAt).toISOString()}`;
+    const previouslyNotified = legacy.has(legacyKey);
     const pending = webhooks.filter(webhook =>
-      forceNotify || ((webhook.subscribed || !previouslyNotified) && !notifiedKeys.has(`${webhook.id}:${key}`))
+      forceNotify || ((webhook.subscribed || !previouslyNotified) && !legacy.has(`${webhook.id}:${legacyKey}`))
     );
 
     let delivered = false;
     for (let index = 0; index < pending.length; index += DELIVERY_BATCH_SIZE) {
       const batch = pending.slice(index, index + DELIVERY_BATCH_SIZE);
       const deliveries = await Promise.all(batch.map(async webhook => {
+        const claim = claimDiscordDelivery(`${webhook.id}:${identity}`, startsAt, endsAt, forceNotify);
+        if (!claim) return false;
+
         const url = new URL(webhook.url);
         if (webhook.subscribed && webhook.provider === 'discord') url.searchParams.set('wait', 'true');
         const success = webhook.provider === 'cloud'
           ? await sendCloudFreeGameAlert(webhook.url, game)
           : await sendDiscordFreeGameEmbed(webhook.subscribed ? url.href : webhook.url, game);
-        if (success) notifiedKeys.add(`${webhook.id}:${key}`);
+        // Retry a confirmed rejection. A timeout may have occurred after delivery.
+        if (success === false) releaseRejectedDiscordDelivery(claim);
         return success;
       }));
       if (deliveries.some(Boolean)) delivered = true;
@@ -219,10 +187,6 @@ async function deliverFreeGameNotifications(
       // Space out successive alerts sent to the same destination.
       await new Promise(resolve => setTimeout(resolve, 800));
     }
-  }
-
-  if (notifiedTitles.length > 0) {
-    saveNotifiedKeys();
   }
 
   return { sentCount: notifiedTitles.length, notifiedTitles };

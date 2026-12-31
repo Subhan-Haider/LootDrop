@@ -1,6 +1,5 @@
-import fs from 'fs';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { isOfficialFreeGame, getFreeGameDiscordWebhooks, notifyOfficialFreeGames } from '@/lib/discord';
+import { isOfficialFreeGame, getFreeGameDiscordWebhooks } from '@/lib/discord';
 import { GameItem } from '@/types/game';
 
 describe('Discord Notification Filter', () => {
@@ -100,33 +99,4 @@ describe('Discord Notification Filter', () => {
     expect(getFreeGameDiscordWebhooks().map(webhook => webhook.url)).toEqual([first, second]);
   });
 
-  it('retries only the failed destination when delivery runs overlap', async () => {
-    vi.useFakeTimers();
-    const first = 'https://discord.com/api/webhooks/123/abc';
-    const second = 'https://discord.com/api/webhooks/456/def';
-    vi.stubEnv('DISCORD_WEBHOOK_URLS', undefined);
-    vi.stubEnv('DISCORD_WEBHOOK_URL', `${first},${second}`);
-
-    const legacyGame = { ...baseItem, title: 'Already Notified' };
-    const legacyKey = `Epic Games Store:alreadynotified:${baseItem.promotionEnd}`;
-    vi.spyOn(fs, 'existsSync').mockReturnValue(true);
-    vi.spyOn(fs, 'readFileSync').mockReturnValue(JSON.stringify([legacyKey]));
-    const write = vi.spyOn(fs, 'writeFileSync').mockImplementation(() => {});
-    const fetchMock = vi.spyOn(global, 'fetch')
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
-
-    const initial = notifyOfficialFreeGames([legacyGame, baseItem]);
-    const retry = notifyOfficialFreeGames([legacyGame, baseItem]);
-    await vi.runAllTimersAsync();
-
-    expect(await initial).toEqual({ sentCount: 1, notifiedTitles: ['Test Game (Epic Games Store)'] });
-    expect(await retry).toEqual({ sentCount: 1, notifiedTitles: ['Test Game (Epic Games Store)'] });
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([first, second, second]);
-    expect(write).toHaveBeenCalledTimes(2);
-    expect(String(write.mock.lastCall?.[1])).toContain(legacyKey);
-    expect(String(write.mock.lastCall?.[1])).not.toContain('/api/webhooks/');
-    expect(await notifyOfficialFreeGames([baseItem])).toEqual({ sentCount: 0, notifiedTitles: [] });
-  });
 });

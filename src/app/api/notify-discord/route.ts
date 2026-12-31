@@ -6,11 +6,8 @@ import {
   isOfficialFreeGame,
 } from '@/lib/discord';
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    const { searchParams } = new URL(request.url);
-    const force = searchParams.get('force') === 'true';
-
     if (getFreeGameDiscordWebhooks().length === 0) {
       return NextResponse.json(
         {
@@ -24,7 +21,7 @@ export async function GET(request: Request) {
     const gamesData = await getAggregatedGamesData();
     const officialFreeGames = gamesData.items.filter(isOfficialFreeGame);
 
-    const result = await notifyOfficialFreeGames(gamesData.items, force);
+    const result = await notifyOfficialFreeGames(gamesData.items);
 
     return NextResponse.json({
       success: true,
@@ -50,6 +47,6 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
-  return GET(request);
+export async function POST() {
+  return GET();
 }

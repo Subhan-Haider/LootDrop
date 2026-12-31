@@ -29,6 +29,7 @@ lootops-bot/public/*.js*
 *.zip
 /data/discord_subscriptions.json*
 /data/discord_backup.key
+/data/discord_deliveries/
 
 # debug
 npm-debug.log*

@@ -34,6 +34,11 @@ afterAll(() => {
     if (fs.existsSync(file)) fs.unlinkSync(file);
   }
   const dataDir = path.join(storage, 'data');
+  const deliveryDir = path.join(dataDir, 'discord_deliveries');
+  if (fs.existsSync(deliveryDir)) {
+    for (const name of fs.readdirSync(deliveryDir)) fs.unlinkSync(path.join(deliveryDir, name));
+    fs.rmdirSync(deliveryDir);
+  }
   if (fs.existsSync(dataDir)) fs.rmdirSync(dataDir);
   fs.rmdirSync(storage);
 });
@@ -65,7 +70,6 @@ describe('Discord alert subscriptions', () => {
     vi.useFakeTimers();
     const fetchMock = vi.spyOn(global, 'fetch')
       .mockResolvedValueOnce(Response.json({ id: '123', type: 1 }))
-      .mockResolvedValueOnce(Response.json({ id: '123', type: 1 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     const subscribed = await routes.POST(submission(webhookUrl));
@@ -87,14 +91,14 @@ describe('Discord alert subscriptions', () => {
     const sent = notify([game]);
     await vi.runAllTimersAsync();
     expect((await sent).sentCount).toBe(1);
-    expect(fetchMock.mock.calls[2][0]).toBe(webhookUrl + '?wait=true');
+    expect(fetchMock.mock.calls[1][0]).toBe(webhookUrl + '?wait=true');
     expect((await notify([game])).sentCount).toBe(0);
     expect((await notify([game], true)).sentCount).toBe(0);
 
     const removed = await routes.DELETE(submission(webhookUrl, 'DELETE'));
     expect(await removed.json()).toEqual({ ok: true });
     expect((await notify([{ ...game, title: 'Another Giveaway' }])).sentCount).toBe(0);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('requires a Storage admin session, manages subscriptions, and returns IDs only', async () => {
@@ -253,11 +257,13 @@ describe('Discord alert subscriptions', () => {
       if (url === 'https://storage.lootops.me/auth/me') return Response.json({ role: 'admin' });
       expect(url).toBe(cloudUrl);
       expect(options).toMatchObject({ method: 'POST', redirect: 'error' });
-      return Response.json({ ok: true }, { status: 201 });
+      return Response.json({ ok: true }, { status: 200 });
     });
     expect((await routes.POST(submission(cloudUrl.replace('/webhook/', '/preview/')))).status).toBe(400);
     expect((await routes.POST(submission(cloudUrl.replace('server.lootops.me', 'example.invalid')))).status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
+    const duplicateSignups = await Promise.all([routes.POST(submission(cloudUrl)), routes.POST(submission(cloudUrl))]);
+    expect(duplicateSignups.map(result => result.status)).toEqual([200, 200]);
     expect((await routes.POST(submission(cloudUrl))).status).toBe(200);
     expect(JSON.parse(fs.readFileSync(subscriptionsPath, 'utf8'))).toEqual({ 'cloud:sample-channel': cloudUrl });
 
@@ -269,6 +275,7 @@ describe('Discord alert subscriptions', () => {
     await vi.runAllTimersAsync();
     expect((await sent).sentCount).toBe(1);
     expect((await notify([game])).sentCount).toBe(0);
+    expect((await notify([{ ...game, promotionEnd: new Date(Date.now() + 86_400_000).toISOString() }])).sentCount).toBe(0);
 
     const tested = await adminRoutes.POST(new Request('http://localhost/api/admin/webhooks', {
       method: 'POST',
@@ -286,5 +293,67 @@ describe('Discord alert subscriptions', () => {
     });
     expect((await routes.DELETE(submission(cloudUrl, 'DELETE'))).status).toBe(200);
     expect(JSON.parse(fs.readFileSync(subscriptionsPath, 'utf8'))).toEqual({});
+  });
+
+  it('retries only the rejected destination and allows a later giveaway for the same game', async () => {
+    const first = 'https://discord.com/api/webhooks/555/first';
+    const second = 'https://discord.com/api/webhooks/556/second';
+    vi.stubEnv('DISCORD_WEBHOOK_URLS', undefined);
+    vi.stubEnv('DISCORD_WEBHOOK_URL', `${first},${second}`);
+    vi.useFakeTimers();
+    const day = 86_400_000;
+    const now = Date.now();
+    const game = {
+      title: 'Recurring deal', storeName: 'Steam', isGiveaway: true, currentPrice: 0,
+      discountPercent: 100, storeUrl: 'https://store.steampowered.com/app/555',
+      promotionStart: new Date(now - day).toISOString(), promotionEnd: new Date(now + day).toISOString(),
+    } as GameItem;
+    const oldGame = { ...game, title: 'Already Notified' };
+    const legacyPath = path.join(storage, 'data', 'notified_discord.json');
+    fs.writeFileSync(legacyPath, JSON.stringify([`Steam:alreadynotified:${game.promotionEnd}`]));
+
+    const fetchMock = vi.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    const initial = notify([oldGame, game]);
+    const retry = notify([oldGame, game]);
+    await vi.runAllTimersAsync();
+    expect((await initial).sentCount).toBe(1);
+    expect((await retry).sentCount).toBe(1);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([first, second, second]);
+    expect((await notify([game])).sentCount).toBe(0);
+
+    vi.setSystemTime(now + 2 * day);
+    const recurring = notify([{
+      ...game, promotionStart: new Date(now + 2 * day).toISOString(),
+      promotionEnd: new Date(now + 3 * day).toISOString(),
+    }]);
+    await vi.runAllTimersAsync();
+    expect((await recurring).sentCount).toBe(1);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([first, second, second, first, second]);
+  });
+
+  it('remembers an uncertain send across independent notification workers', async () => {
+    vi.stubEnv('DISCORD_WEBHOOK_URLS', undefined);
+    vi.stubEnv('DISCORD_WEBHOOK_URL', 'https://discord.com/api/webhooks/777/uncertain');
+    const game = {
+      title: 'Delivery timed out', storeName: 'Steam', isGiveaway: true,
+      currentPrice: 0, discountPercent: 100, storeUrl: 'https://store.steampowered.com/app/777',
+    } as GameItem;
+    const fetchMock = vi.spyOn(global, 'fetch').mockRejectedValue(new Error('Response lost'));
+
+    vi.resetModules();
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(storage);
+    let otherWorker;
+    try {
+      otherWorker = (await import('@/lib/discord')).notifyOfficialFreeGames;
+    } finally {
+      cwd.mockRestore();
+    }
+    await Promise.all([notify([game]), otherWorker([game])]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((await otherWorker([game])).sentCount).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

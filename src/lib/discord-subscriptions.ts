@@ -3,6 +3,10 @@ import path from 'node:path';
 import { sendLootOpsCloudNotification } from './lootops-cloud-webhooks';
 
 const subscriptionsFile = path.join(process.cwd(), 'data', 'discord_subscriptions.json');
+const subscriptionState = globalThis as typeof globalThis & {
+  lootopsPendingSubscriptions?: Map<string, ReturnType<typeof verifyWebhookSubscription>>;
+};
+const pendingSubscriptions = subscriptionState.lootopsPendingSubscriptions ??= new Map();
 
 export function parseWebhookSubscription(value: unknown) {
   if (typeof value !== 'string' || value.length > 512) return null;
@@ -56,14 +60,15 @@ function writeSubscriptions(subscriptions: Record<string, string>) {
 
 export function getSubscribedWebhooks() {
   try {
-    return Object.values(readSubscriptions()).map(parseWebhookSubscription).filter(webhook => webhook !== null);
+    const parsed = Object.values(readSubscriptions()).map(parseWebhookSubscription).filter(webhook => webhook !== null);
+    return Array.from(new Map(parsed.map(webhook => [webhook.id, webhook])).values());
   } catch {
     console.warn('[Discord Subscriptions] Could not read subscriptions');
     return [];
   }
 }
 
-export function saveDiscordSubscription(webhookId: string, url: string) {
+function saveDiscordSubscription(webhookId: string, url: string) {
   const subscriptions = readSubscriptions();
   if (subscriptions[webhookId] === url) return;
 
@@ -113,14 +118,35 @@ export function removeDiscordSubscriptionById(webhookId: string) {
   writeSubscriptions(subscriptions);
 }
 
-export async function verifyWebhookSubscription(webhook: NonNullable<ReturnType<typeof parseWebhookSubscription>>) {
+export async function subscribeToWebhook(
+  webhook: NonNullable<ReturnType<typeof parseWebhookSubscription>>,
+  canVerify?: () => boolean
+) {
+  if (readSubscriptions()[webhook.subscriptionId] === webhook.url) return 'verified';
+  const existing = pendingSubscriptions.get(webhook.url);
+  if (existing) return existing;
+  if (canVerify && !canVerify()) return 'rate-limited';
+
+  const verification = verifyWebhookSubscription(webhook).then(result => {
+    if (result === 'verified') saveDiscordSubscription(webhook.subscriptionId, webhook.url);
+    return result;
+  });
+  pendingSubscriptions.set(webhook.url, verification);
+  try {
+    return await verification;
+  } finally {
+    pendingSubscriptions.delete(webhook.url);
+  }
+}
+
+async function verifyWebhookSubscription(webhook: NonNullable<ReturnType<typeof parseWebhookSubscription>>) {
   try {
     if (webhook.provider === 'cloud') {
       const status = await sendLootOpsCloudNotification(webhook.url, {
         title: 'LootOps alerts connected',
         message: 'This channel will receive alerts for free Steam and Epic Games Store giveaways.',
       });
-      if (status === 201) return 'verified';
+      if (status >= 200 && status < 300) return 'verified';
       return status < 500 && status !== 429 ? 'invalid' : 'unavailable';
     }
 

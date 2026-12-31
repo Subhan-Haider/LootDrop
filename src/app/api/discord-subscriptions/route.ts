@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   parseWebhookSubscription,
   removeDiscordSubscription,
-  saveDiscordSubscription,
-  verifyWebhookSubscription,
+  subscribeToWebhook,
 } from '@/lib/discord-subscriptions';
 
 let rateWindow = 0;
@@ -64,18 +63,15 @@ function error(message: string, status: number) {
 export async function POST(request: Request) {
   const webhook = await readWebhook(request);
   if (!webhook) return error('Paste a full Discord or LootOps Cloud webhook URL.', 400);
-  if (!canVerify(request)) return error('Too many attempts. Try again in a minute.', 429);
-
-  const verification = await verifyWebhookSubscription(webhook);
-  if (verification === 'invalid') {
-    return error('Could not verify this webhook. Check the URL or copy a new one.', 422);
-  }
-  if (verification === 'unavailable') {
-    return error('The webhook provider is temporarily unavailable. Try again shortly.', 503);
-  }
-
   try {
-    saveDiscordSubscription(webhook.subscriptionId, webhook.url);
+    const verification = await subscribeToWebhook(webhook, () => canVerify(request));
+    if (verification === 'rate-limited') return error('Too many attempts. Try again in a minute.', 429);
+    if (verification === 'invalid') {
+      return error('Could not verify this webhook. Check the URL or copy a new one.', 422);
+    }
+    if (verification === 'unavailable') {
+      return error('The webhook provider is temporarily unavailable. Try again shortly.', 503);
+    }
     return NextResponse.json({ ok: true });
   } catch {
     return error('LootOps could not save the subscription. Try again shortly.', 503);

@@ -37,7 +37,7 @@ foreach ($item in $itemsToCopy) {
         if ($item -eq "data") {
             $dataStaging = New-Item -ItemType Directory -Path (Join-Path $stagingDir "data")
             Get-ChildItem -LiteralPath $srcPath | Where-Object {
-                $_.Name -ne "discord_backup.key" -and $_.Name -notlike "discord_subscriptions.json*"
+                $_.Name -ne "discord_backup.key" -and $_.Name -ne "discord_deliveries" -and $_.Name -notlike "discord_subscriptions.json*"
             } | ForEach-Object {
                 Copy-Item -LiteralPath $_.FullName -Destination $dataStaging.FullName -Recurse -Force
             }

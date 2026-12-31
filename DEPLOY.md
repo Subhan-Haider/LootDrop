@@ -177,6 +177,8 @@ Set `NEXT_PUBLIC_LOOTOPS_ANALYTICS=true` at build time if you want to load the S
 
 Visitors can subscribe with a Discord or LootOps Cloud Notifications webhook at `/discord-alerts`. For LootOps Cloud, copy the private URL from **Notifications → Channels**. The server sends a confirmation message to that channel when it subscribes. The server stores subscription URLs in `data/discord_subscriptions.json` and delivers alerts through the five-minute background poller. Run a single app instance with a writable, persistent `data/` directory so subscriptions and delivery history survive deployments.
 
+Keep `data/discord_deliveries/` on that persistent volume. It prevents the poller and page refreshes from sending the same active giveaway to a destination again. Use the admin dashboard’s **Send test** action when you need a sample notification.
+
 To manage those subscriptions on a separate subdomain, deploy the [LootOps Webhook Admin](admin/README.md).
 
 ---

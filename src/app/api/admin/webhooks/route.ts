@@ -7,8 +7,7 @@ import {
   listDiscordSubscriptionIds,
   parseWebhookSubscription,
   removeDiscordSubscriptionById,
-  saveDiscordSubscription,
-  verifyWebhookSubscription,
+  subscribeToWebhook,
 } from '@/lib/discord-subscriptions';
 import { sendLootOpsCloudNotification } from '@/lib/lootops-cloud-webhooks';
 
@@ -88,7 +87,7 @@ async function sendTest({ id, type, thread = null }: { id?: unknown; type?: unkn
         title: 'LootOps webhook test',
         message: 'This is a test notification from the LootOps admin dashboard.',
       });
-      if (status === 201) return reply({ ok: true });
+      if (status >= 200 && status < 300) return reply({ ok: true });
       if (status === 429) return reply({ error: 'Webhook provider rate limited the test message' }, 429);
       if (status < 500) return reply({ error: 'Webhook provider rejected the test message' }, 422);
       return reply({ error: 'Could not confirm delivery' }, 503);
@@ -138,12 +137,10 @@ export async function POST(request: Request) {
   const webhook = parseWebhookSubscription(body?.webhookUrl);
   if (!webhook) return reply({ error: 'Paste a Discord or LootOps Cloud webhook URL' }, 400);
 
-  const verification = await verifyWebhookSubscription(webhook);
-  if (verification === 'invalid') return reply({ error: 'Could not verify this webhook' }, 422);
-  if (verification === 'unavailable') return reply({ error: 'Webhook provider is unavailable' }, 503);
-
   try {
-    saveDiscordSubscription(webhook.subscriptionId, webhook.url);
+    const verification = await subscribeToWebhook(webhook);
+    if (verification === 'invalid') return reply({ error: 'Could not verify this webhook' }, 422);
+    if (verification === 'unavailable') return reply({ error: 'Webhook provider is unavailable' }, 503);
     return reply({ ok: true });
   } catch {
     return reply({ error: 'Could not save the subscription' }, 503);
