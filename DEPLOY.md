@@ -161,6 +161,9 @@ PORT=3000
 # Canonical Site URL
 NEXT_PUBLIC_SITE_URL=https://lootops.me
 
+# Optional browser analytics, disabled by default
+NEXT_PUBLIC_LOOTOPS_ANALYTICS=false
+
 # Discord webhooks for free-game alerts (optional)
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/123/first_token,https://discord.com/api/webhooks/456/second_token
 
@@ -169,6 +172,8 @@ ADMIN_DISCORD_WEBHOOK_URL=
 ```
 
 Separate webhook URLs with commas and restart the server after editing the environment. If you also set `DISCORD_WEBHOOK_URLS` or `ADMIN_DISCORD_WEBHOOK_URLS`, the app combines the lists and removes duplicate destinations.
+
+Set `NEXT_PUBLIC_LOOTOPS_ANALYTICS=true` at build time if you want to load the Storage analytics script in the browser. Browsers with tracking protection may block its requests.
 
 Visitors can subscribe at `/discord-alerts`. The server stores their webhook URLs in `data/discord_subscriptions.json` and delivers alerts through the five-minute background poller. Run a single app instance with a writable, persistent `data/` directory so subscriptions and delivery history survive deployments.
 

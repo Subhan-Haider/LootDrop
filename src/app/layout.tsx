@@ -135,8 +135,12 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://images.gog-statics.com" />
 
         <link rel="dns-prefetch" href="https://sttc.gamersgate.com" />
-        <link rel="dns-prefetch" href="https://server.subhanh.com" />
-        <script src="https://server.subhanh.com/analytics/script.js?projectId=lootops" defer></script>
+        {process.env.NEXT_PUBLIC_LOOTOPS_ANALYTICS === 'true' && (
+          <>
+            <link rel="dns-prefetch" href="https://server.subhanh.com" />
+            <script src="https://server.subhanh.com/analytics/script.js?projectId=lootops" defer />
+          </>
+        )}
 
 
 
